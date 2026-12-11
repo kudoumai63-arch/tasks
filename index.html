@@ -54,6 +54,7 @@ header{position:sticky;top:0;z-index:4;background:var(--bg);padding:calc(10px + 
 .tab .n{font-size:12px;color:var(--mute)}
 .tab.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .tab.on .n{color:inherit;opacity:.7}
+.tab.edit{border-style:dashed;color:var(--mute);background:none}.tab.edit svg{width:15px;height:15px}
 .warn{margin:10px 16px 0;padding:10px 14px;border-radius:10px;background:var(--latebg);color:var(--late);font-size:13px}
 </style>
 <header>
@@ -133,7 +134,7 @@ details summary{font-size:13px;color:var(--mute);padding:14px 0;min-height:44px;
 .imp{width:100%;margin-top:18px;border-style:dashed;color:var(--mute)}
 .fab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;border:0;background:var(--ink);color:var(--card);display:grid;place-items:center;box-shadow:0 10px 24px -8px #0007;z-index:5}
 .fab svg{width:26px;height:26px}
-.toast{position:fixed;left:16px;right:96px;bottom:calc(26px + env(safe-area-inset-bottom));background:var(--ink);color:var(--card);padding:8px 8px 8px 16px;border-radius:12px;display:flex;align-items:center;gap:8px;font-size:14px;z-index:6;max-width:480px}
+.toast{position:fixed;left:16px;right:96px;bottom:calc(26px + env(safe-area-inset-bottom));background:var(--ink);color:var(--card);padding:8px 8px 8px 16px;border-radius:12px;display:flex;align-items:center;gap:8px;font-size:14px;z-index:11;max-width:480px}
 .toast span{margin-right:auto}
 .toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;min-height:40px;padding:0 8px}
 </style>
@@ -159,6 +160,7 @@ details summary{font-size:13px;color:var(--mute);padding:14px 0;min-height:44px;
 .sh textarea{min-height:70px;resize:vertical}
 .sh input,.sh select,.sh textarea{color:var(--ink)}
 .sh input:focus,.sh select:focus,.sh textarea:focus{border-color:var(--ink);outline:none}
+.tm{display:flex;gap:6px;align-items:center}.tm input{flex:1}.tm .sep{color:var(--mute)}.tm button{flex:none;width:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--mute);font-size:18px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .catpick{display:flex;gap:6px;flex-wrap:wrap}
 .catpick button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);display:flex;align-items:center;gap:6px;font-size:14px}
@@ -170,7 +172,7 @@ details summary{font-size:13px;color:var(--mute);padding:14px 0;min-height:44px;
 .ex{font-size:12.5px;color:var(--mute);background:var(--soft);border-radius:10px;padding:10px 14px;white-space:pre-wrap;line-height:1.7}
 .pr{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .pr .t{grid-column:2/-1}
-.pr .on{width:22px;height:22px;accent-color:var(--ink);grid-row:1/3}
+.pr .on{width:22px;height:22px;accent-color:var(--ink);grid-row:1/5}
 .pr .src{grid-column:2/-1;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
 .pr .src em{font-style:normal;color:var(--late)}
 .pr.off{opacity:.45}
@@ -188,6 +190,8 @@ details summary{font-size:13px;color:var(--mute);padding:14px 0;min-height:44px;
     <label>期限<input type="date" id="fd" required></label>
     <label>優先度<select id="fp"><option value="2">高</option><option value="1" selected>中</option><option value="0">低</option></select></label>
   </div>
+  <div><div style="font-size:12.5px;font-weight:500;color:var(--mute);margin-bottom:4px">時間（任意）</div>
+  <div class="tm"><input type="time" id="ftm" step="300" aria-label="開始時間"><span class="sep">〜</span><input type="time" id="fte" step="300" aria-label="終了時間"><button type="button" id="ftmc" aria-label="時間を消す">×</button></div></div>
   <label>メモ（任意）<textarea id="fn" maxlength="500"></textarea></label>
   <div class="acts"><button class="btn danger sp" type="button" id="fdel" hidden>削除</button><button class="btn" type="button" data-close>キャンセル</button><button class="btn primary" type="submit" id="fs">追加する</button></div>
 </form></div>
@@ -200,8 +204,10 @@ details summary{font-size:13px;color:var(--mute);padding:14px 0;min-height:44px;
     <div><div style="font-size:12.5px;font-weight:500;color:var(--mute);margin-bottom:4px">取り込み先のカテゴリ</div><div class="catpick" id="icat"></div></div>
     <label>日付が見つからない行の期限<input type="date" id="defd"></label>
     <div class="ex">読み取れる書き方の例
-12/15 企画書を提出【高】
+12/15 10:00 企画書を提出【高】
 12月20日(土) 年賀状を出す【プライベート】
+12/18 午後3時 打ち合わせ【仕事1】
+Excelの表（件名・日付・開始・終了の列）もそのまま貼り付けOK
 明日 美容院を予約
 金曜まで　見積もりを送る【仕事2】
 12/24（日付だけの行の下は、その日のタスク）
@@ -215,6 +221,12 @@ details summary{font-size:13px;color:var(--mute);padding:14px 0;min-height:44px;
   </div>
 </div></div>
 
+<div class="ov" id="ovn" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="nh">
+  <h2 id="nh">カテゴリの名前を編集</h2>
+  <p>好きな言葉に変えられます（20文字まで）。入力するとすぐに反映されます。空にすると元の名前に戻ります。</p>
+  <div id="cnames2" style="display:grid;gap:8px"></div>
+  <div class="acts"><button class="btn sp" type="button" id="nreset">元の名前に戻す</button><button class="btn primary" type="button" data-close>完了</button></div>
+</div></div>
 <div class="ov" id="ovs" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="sh">
   <h2 id="sh">設定</h2>
   <div class="sec" style="border:0;padding:0"><h3>カテゴリの名前</h3><div id="cnames" style="display:grid;gap:8px"></div></div>
@@ -238,6 +250,10 @@ const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayS=()=>ymd(new Date());
 const diff=s=>Math.round((pd(s)-pd(todayS()))/864e5);
+const nowHM=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())};
+const isLate=t=>!t.done&&(diff(t.due)<0||(diff(t.due)===0&&(t.end||t.time)&&(t.end||t.time)<=nowHM()));
+const tlabel=t=>t.time?t.time+(t.end?'〜'+t.end:''):'';
+const byDue=(a,b)=>a.due.localeCompare(b.due)||(a.time||'99').localeCompare(b.time||'99');
 const PRI=['低','中','高'],WD='日月火水木金土';
 const K={t:'tc-tasks-v1',c:'tc-cats-v1',u:'tc-ui-v1'};
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
@@ -249,7 +265,8 @@ if(!Array.isArray(cats)||cats.length!==4)cats=DEFC.map(c=>({...c}));
 cats=cats.map((c,i)=>({id:DEFC[i].id,name:String(c&&c.name||DEFC[i].name).slice(0,20)}));
 const ci=id=>Math.max(0,cats.findIndex(c=>c.id===id));
 const cname=id=>cats[ci(id)].name;
-function norm(t){return{id:String(t.id),title:String(t.title).slice(0,120),due:t.due,pri:[0,1,2].includes(+t.pri)?+t.pri:1,note:String(t.note||'').slice(0,500),done:!!t.done,cat:cats.some(c=>c.id===t.cat)?t.cat:'p',created:+t.created||Date.now()}}
+const isT=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(s||'');
+function norm(t){return{id:String(t.id),title:String(t.title).slice(0,120),due:t.due,time:isT(t.time)?t.time:'',end:isT(t.time)&&isT(t.end)&&t.end>t.time?t.end:'',pri:[0,1,2].includes(+t.pri)?+t.pri:1,note:String(t.note||'').slice(0,500),done:!!t.done,cat:cats.some(c=>c.id===t.cat)?t.cat:'p',created:+t.created||Date.now()}}
 let tasks=(LS.get(K.t,[])||[]).filter(t=>t&&t.id&&t.title&&isD(t.due)).map(norm);
 let ui=LS.get(K.u,{})||{};
 let cur=ui.cat==='all'||cats.some(c=>c.id===ui.cat)?ui.cat:'all';
@@ -265,7 +282,8 @@ const visible=()=>tasks.filter(t=>cur==='all'||t.cat===cur);
 function renderTabs(){
   const open=c=>tasks.filter(t=>!t.done&&(c==='all'||t.cat===c)).length;
   $('tabs').innerHTML=`<button class="tab${cur==='all'?' on':''}" data-cat="all"><span class="all">${cats.map((c,i)=>`<i class="c${i}"></i>`).join('')}</span>全部<span class="n num">${open('all')}</span></button>`+
-    cats.map((c,i)=>`<button class="tab c${i}${cur===c.id?' on':''}" data-cat="${c.id}"><span class="dot"></span>${esc(c.name)}<span class="n num">${open(c.id)}</span></button>`).join('');
+    cats.map((c,i)=>`<button class="tab c${i}${cur===c.id?' on':''}" data-cat="${c.id}"><span class="dot"></span>${esc(c.name)}<span class="n num">${open(c.id)}</span></button>`).join('')+
+    `<button class="tab edit" id="ednames" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>名前を編集</button>`;
 }
 function renderCal(){
   const y=view.getFullYear(),m=view.getMonth();$('yy').textContent=y;$('mm').textContent=m+1;
@@ -275,29 +293,29 @@ function renderCal(){
   for(let i=0;i<42;i++){
     const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),s=ymd(d);
     if(i===35&&d.getMonth()!==m)break;
-    const L=(by[s]||[]).sort((a,b)=>a.done-b.done||b.pri-a.pri||ci(a.cat)-ci(b.cat));
+    const L=(by[s]||[]).sort((a,b)=>a.done-b.done||(a.time||'99').localeCompare(b.time||'99')||b.pri-a.pri||ci(a.cat)-ci(b.cat));
     const cls=['cell'];if(d.getMonth()!==m)cls.push('out');if(s===ts)cls.push('today');if(s===sel)cls.push('sel');if(d.getDay()===0)cls.push('sun');if(d.getDay()===6)cls.push('sat');
-    const late=t=>!t.done&&diff(t.due)<0;
+    const late=isLate;
     h+=`<button class="${cls.join(' ')}" data-d="${s}" aria-label="${d.getMonth()+1}月${d.getDate()}日 タスク${L.filter(t=>!t.done).length}件"><span class="d num">${d.getDate()}</span>`+
       `<span class="dots">${L.slice(0,4).map(t=>`<i class="c${ci(t.cat)}${t.done?' done':''}${late(t)?' late':''}"></i>`).join('')}${L.length>4?'<span class="more">+</span>':''}</span>`+
-      `<span class="chips">${L.slice(0,3).map(t=>`<span class="chip c${ci(t.cat)}${t.done?' done':''}${late(t)?' late':''}">${esc(t.title)}</span>`).join('')}${L.length>3?`<span class="more">ほか${L.length-3}件</span>`:''}</span></button>`;
+      `<span class="chips">${L.slice(0,3).map(t=>`<span class="chip c${ci(t.cat)}${t.done?' done':''}${late(t)?' late':''}">${t.time?t.time+' ':''}${esc(t.title)}</span>`).join('')}${L.length>3?`<span class="more">ほか${L.length-3}件</span>`:''}</span></button>`;
   }
   $('grid').innerHTML=h;
 }
-function dueLabel(t){const n=diff(t.due),d=pd(t.due),b=`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`;
-  if(t.done)return[b,''];if(n<0)return[`${b}・${-n}日超過`,'late'];if(n===0)return[`${b}・今日まで`,'late'];if(n===1)return[`${b}・明日まで`,''];return[`${b}・あと${n}日`,'']}
+function dueLabel(t){const n=diff(t.due),d=pd(t.due),b=`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})${t.time?' '+tlabel(t):''}`;
+  if(t.done)return[b,''];if(n<0)return[`${b}・${-n}日超過`,'late'];if(n===0)return[t.time?(isLate(t)?`${b}・時間を過ぎています`:`${b}・今日`):`${b}・今日まで`,'late'];if(n===1)return[`${b}・明日まで`,''];return[`${b}・あと${n}日`,'']}
 function item(t){const[dl,dc]=dueLabel(t),i=ci(t.cat);
   return `<div class="task c${i}${t.done?' done':''}"><input class="ck" type="checkbox" data-done="${esc(t.id)}" ${t.done?'checked':''} aria-label="完了にする">
   <button class="body" data-edit="${esc(t.id)}"><b>${esc(t.title)}</b><span class="meta"><span class="due ${dc}">${dl}</span>${cur==='all'?`<span class="tag c${i}">${esc(cats[i].name)}</span>`:''}${t.pri===2?'<span class="hi">優先度 高</span>':''}</span>${t.note?`<span class="note">${esc(t.note)}</span>`:''}</button></div>`}
 function renderList(){
   $('lt').textContent=cur==='all'?'やること（全部）':'やること（'+cname(cur)+'）';
   const q=query.trim().toLowerCase();
-  const L=visible().filter(t=>(!sel||t.due===sel)&&(!q||(t.title+' '+t.note).toLowerCase().includes(q))).sort((a,b)=>a.due.localeCompare(b.due)||b.pri-a.pri||a.created-b.created);
+  const L=visible().filter(t=>(!sel||t.due===sel)&&(!q||(t.title+' '+t.note).toLowerCase().includes(q))).sort((a,b)=>byDue(a,b)||b.pri-a.pri||a.created-b.created);
   const f=$('filter');
   if(sel){const d=pd(sel);f.hidden=false;f.innerHTML=`<span>${d.getMonth()+1}月${d.getDate()}日(${WD[d.getDay()]})のタスク</span><button id="clr">すべて表示</button>`}else f.hidden=true;
   if(!tasks.length){$('groups').innerHTML=`<div class="empty">まだタスクがありません。右下の＋から追加してください。<br><button class="btn" id="sample">例のタスクを入れてみる</button></div>`;return}
   const open=L.filter(t=>!t.done),done=L.filter(t=>t.done);
-  const G=[['期限切れ','late',t=>diff(t.due)<0],['今日まで','',t=>diff(t.due)===0],['7日以内','',t=>diff(t.due)>0&&diff(t.due)<=7],['それ以降','',t=>diff(t.due)>7]];
+  const G=[['期限切れ','late',isLate],['今日まで','',t=>diff(t.due)===0&&!isLate(t)],['7日以内','',t=>diff(t.due)>0&&diff(t.due)<=7],['それ以降','',t=>diff(t.due)>7]];
   let h='';
   for(const[n,c,fn]of G){const g=open.filter(fn);if(g.length)h+=`<div class="grp ${c}"><h3>${n}<span class="num">${g.length}</span></h3>${g.map(item).join('')}</div>`}
   if(!open.length)h+=`<div class="empty">${q?'該当するタスクはありません。':sel?'この日のタスクはありません。＋で追加できます。':'未完了のタスクはありません。'}</div>`;
@@ -305,7 +323,7 @@ function renderList(){
   $('groups').innerHTML=h;
 }
 function renderStats(){const o=visible().filter(t=>!t.done);
-  $('stats').innerHTML=`<span class="over">期限切れ<b class="num">${o.filter(t=>diff(t.due)<0).length}</b></span><span>今日まで<b class="num">${o.filter(t=>diff(t.due)===0).length}</b></span><span>7日以内<b class="num">${o.filter(t=>diff(t.due)>0&&diff(t.due)<=7).length}</b></span>`}
+  $('stats').innerHTML=`<span class="over">期限切れ<b class="num">${o.filter(isLate).length}</b></span><span>今日まで<b class="num">${o.filter(t=>diff(t.due)===0&&!isLate(t)).length}</b></span><span>7日以内<b class="num">${o.filter(t=>diff(t.due)>0&&diff(t.due)<=7).length}</b></span>`}
 function render(){renderTabs();renderCal();renderList();renderStats()}
 
 /* シート */
@@ -319,7 +337,7 @@ const pickHtml=(on)=>cats.map((c,i)=>`<button type="button" class="c${i}${on===c
 function openForm(t,date){
   editId=t?t.id:null;
   $('fh').textContent=t?'タスクを編集':'タスクを追加';$('fs').textContent=t?'保存する':'追加する';$('fdel').hidden=!t;
-  $('ft').value=t?t.title:'';$('fd').value=t?t.due:(date||sel||todayS());$('fp').value=t?t.pri:1;$('fn').value=t?t.note:'';
+  $('ft').value=t?t.title:'';$('fd').value=t?t.due:(date||sel||todayS());$('fp').value=t?t.pri:1;$('ftm').value=t?t.time:'';$('fte').value=t?t.end:'';$('fn').value=t?t.note:'';
   fcat=t?t.cat:(cur!=='all'?cur:lastCat);$('fcat').innerHTML=pickHtml(fcat);
   openSheet('ovf');if(!t)setTimeout(()=>$('ft').focus(),60);
 }
@@ -327,18 +345,19 @@ $('fcat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!
 $('form').addEventListener('submit',e=>{e.preventDefault();
   const title=$('ft').value.trim(),due=$('fd').value;if(!title||!isD(due))return;
   const old=editId&&tasks.find(x=>x.id===editId);
-  const t=norm({id:old?old.id:nid(),title,due,pri:+$('fp').value,note:$('fn').value.trim(),done:old?old.done:false,cat:fcat,created:old?old.created:Date.now()});
+  const t=norm({id:old?old.id:nid(),title,due,time:$('ftm').value,end:$('fte').value,pri:+$('fp').value,note:$('fn').value.trim(),done:old?old.done:false,cat:fcat,created:old?old.created:Date.now()});
   if(old)tasks[tasks.indexOf(old)]=t;else tasks.push(t);
   lastCat=fcat;saveUi();persist();closeSheet();
   if(!old){const d=pd(due);if(d.getMonth()!==view.getMonth()||d.getFullYear()!==view.getFullYear())view=new Date(d.getFullYear(),d.getMonth(),1)}
   render();if(!old)toast('追加しました',null)});
+$('ftmc').addEventListener('click',()=>{$('ftm').value='';$('fte').value=''});
 $('fdel').addEventListener('click',()=>{const t=tasks.find(x=>x.id===editId);if(!t)return;tasks=tasks.filter(x=>x!==t);persist();closeSheet();render();
   toast('「'+t.title.slice(0,14)+'」を削除しました',()=>{tasks.push(t);persist();render()})});
 
 function toast(msg,undo){undoFn=undo;$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true;undoFn=null},undo?6000:2500)}
 $('undo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast').hidden=true});
 
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;cur=b.dataset.cat;saveUi();render();b.scrollIntoView({inline:'nearest',block:'nearest'})});
+$('tabs').addEventListener('click',e=>{if(e.target.closest('#ednames')){openNames();return}const b=e.target.closest('[data-cat]');if(!b)return;cur=b.dataset.cat;saveUi();render();b.scrollIntoView({inline:'nearest',block:'nearest'})});
 $('grid').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;const d=c.dataset.d;sel=sel===d?null:d;
   const dt=pd(d);if(dt.getMonth()!==view.getMonth())view=new Date(dt.getFullYear(),dt.getMonth(),1);render()});
 $('groups').addEventListener('change',e=>{const id=e.target.dataset.done;if(!id)return;const t=tasks.find(x=>x.id===id);if(!t)return;t.done=e.target.checked;persist();setTimeout(render,180)});
@@ -372,34 +391,54 @@ function findDate(s){const t=pd(todayS());
       if(x[1]==='今週'||!x[1])add=(w-t.getDay()+7)%7;else{const mon=(t.getDay()+6)%7;add=7-mon+((w+6)%7)+(x[1]==='再来週'?7:0)}
       return new Date(t.getFullYear(),t.getMonth(),t.getDate()+add)}]];
   for(const[re,fn]of P){const m=s.match(re);if(m){const dt=fn(m);if(dt)return{dt,at:m.index,len:m[0].length}}}return null}
+const TP=String.raw`(午前|午後|AM|PM|am|pm)?\s*(\d{1,2})\s*(?:[:：]\s*(\d{2})(?:[:：]\d{2})?|時(?!間)\s*(?:(\d{1,2})\s*分|(半))?)`;
+const TRE=new RegExp(TP),TEND=new RegExp(String.raw`^\s*(?:[〜~\-–ー]|から)\s*`+TP);
+function hm(m){let h=+m[2];const mi=m[3]?+m[3]:m[4]?+m[4]:m[5]?30:0;const ap=(m[1]||'').toLowerCase();
+  if((ap==='午後'||ap==='pm')&&h<12)h+=12;if((ap==='午前'||ap==='am')&&h===12)h=0;return h>23||mi>59?null:pad(h)+':'+pad(mi)}
+function findTime(s){const m=s.match(TRE);if(!m)return null;const time=hm(m);if(!time)return null;let len=m[0].length,end='';
+  const e=s.slice(m.index+len).match(TEND);if(e){const t2=hm(e);if(t2){end=t2;len+=e[0].length}}
+  const tail=s.slice(m.index+len).match(/^\s*(から|～|〜)/);if(tail)len+=tail[0].length;
+  return{time,end,at:m.index,len}}
 const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function parseCols(line){
+  const cols=line.split('\t').map(c=>c.replace(/　/g,' ').trim()).filter(Boolean);let due=null;const times=[],text=[];
+  for(const c of cols){
+    const f=!due&&findDate(c);if(f&&!(c.slice(0,f.at)+c.slice(f.at+f.len)).replace(/[（(]\s*[月火水木金土日](曜日?)?\s*[)）]|\s|日/g,'')){due=ymd(f.dt);continue}
+    const t=findTime(c);if(t&&!(c.slice(0,t.at)+c.slice(t.at+t.len)).trim()){times.push(t.time);if(t.end)times.push(t.end);continue}
+    text.push(c)}
+  return{s:text.join(' '),due,time:times[0]||'',end:times[1]||''};
+}
 function parseLine(line){
-  let s=line.replace(/\t+/g,'  ').replace(/　/g,' ').trim();
+  const tab=line.includes('\t')?parseCols(line):null;
+  let s=(tab?tab.s:line).replace(/　/g,' ').trim();
   s=s.replace(/^([・\-\*•●○◯■□☐☑✓✔▶►→]|\d{1,2}[\.\)）]\s)\s*/,'');
   let cat=null;
   for(const c of cats){const n=reEsc(c.name);const re=new RegExp(`【\\s*${n}\\s*】|\\[\\s*${n}\\s*\\]|[（(]\\s*${n}\\s*[)）]|^${n}\\s*[:：]`);if(re.test(s)){cat=c.id;s=s.replace(re,' ');break}}
   let pri=1;
   if(/【\s*高\s*】|\[\s*高\s*\]|[（(]\s*高\s*[)）]|至急|重要|[!！]+\s*$/.test(s))pri=2;else if(/【\s*低\s*】|\[\s*低\s*\]|[（(]\s*低\s*[)）]/.test(s))pri=0;
   s=s.replace(/【\s*[高中低]\s*】|\[\s*[高中低]\s*\]|[（(]\s*[高中低]\s*[)）]/g,'').replace(/[!！]+\s*$/,'');
-  const f=findDate(s);let title=s,due=null;
-  if(f){due=ymd(f.dt);title=s.slice(0,f.at)+' '+s.slice(f.at+f.len)}
+  let title=s,due=tab?tab.due:null,time=tab?tab.time:'',end=tab?tab.end:'';
+  if(!due){const f=findDate(title);if(f){due=ymd(f.dt);title=title.slice(0,f.at)+' '+title.slice(f.at+f.len)}}
+  if(!time){const tm=findTime(title);if(tm){time=tm.time;end=tm.end;title=title.slice(0,tm.at)+' '+title.slice(tm.at+tm.len)}}
   title=title.replace(/[（(]\s*[月火水木金土日](曜日?)?\s*[)）]/g,'').replace(/(までに|まで|締め?切り?|〆切|期限)\s*[:：]?/g,' ').replace(/\s{2,}/g,' ')
     .replace(/^[\s:：\-–—、,，|｜。.]+|[\s:：\-–—、,，|｜]+$/g,'').trim();
-  return{title,due,pri,cat};
+  return{title,due,time,end:end&&end>time?end:'',pri,cat,tab:!!tab};
 }
 let rows=[];
 function parseAll(text,defd,dcat){let head=null;const out=[];
   for(const line of text.split(/\r?\n/)){if(!line.trim())continue;const p=parseLine(line);
     if(p.due&&!p.title){head=p.due;continue}if(!p.title)continue;
-    let src='date';if(!p.due){if(head){p.due=head;src='head'}else{p.due=defd;src='none'}}
-    p.cat=p.cat||dcat;const dup=tasks.some(t=>t.title===p.title&&t.due===p.due);
-    out.push({...p,src,dup,on:!dup,line:line.trim()})}
+    let src='date';if(!p.due){if(head&&!p.tab){p.due=head;src='head'}else{p.due=defd;src='none'}}
+    p.cat=p.cat||dcat;const dup=tasks.some(t=>t.title===p.title&&t.due===p.due&&(t.time||'')===(p.time||''));
+    out.push({...p,src,dup,on:!dup&&!(p.tab&&src==='none'),line:line.replace(/\t+/g,' ｜ ').trim()})}
   return out}
 function renderPv(){
   $('pv').innerHTML=rows.length?rows.map((r,i)=>`<div class="pr${r.on?'':' off'}" data-i="${i}">
     <input class="on" type="checkbox" data-k="on" ${r.on?'checked':''} aria-label="追加する">
     <input class="t" type="text" data-k="title" value="${esc(r.title)}" aria-label="やること">
     <input type="date" data-k="due" value="${esc(r.due)}" aria-label="期限" style="grid-column:2/-1">
+    <input type="time" data-k="time" value="${esc(r.time)}" aria-label="開始時間" step="300">
+    <input type="time" data-k="end" value="${esc(r.end)}" aria-label="終了時間" step="300">
     <select data-k="cat" aria-label="カテゴリ">${cats.map(c=>`<option value="${c.id}"${r.cat===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select>
     <select data-k="pri" aria-label="優先度">${[2,1,0].map(v=>`<option value="${v}"${r.pri===v?' selected':''}>優先度 ${PRI[v]}</option>`).join('')}</select>
     <div class="src">${r.dup?'<em>同じタスクが登録済み</em>　':''}${r.src==='none'?'<em>日付なし→指定の期限</em>　':r.src==='head'?'上の日付の行から　':''}元：${esc(r.line)}</div></div>`).join('')
@@ -414,15 +453,19 @@ $('back').addEventListener('click',()=>{$('st2').style.display='none';$('st1').s
 $('pv').addEventListener('input',e=>{const el=e.target.closest('.pr');if(!el)return;const r=rows[+el.dataset.i],k=e.target.dataset.k;if(!r||!k)return;
   if(k==='on'){r.on=e.target.checked;el.classList.toggle('off',!r.on)}else if(k==='pri')r.pri=+e.target.value;else r[k]=e.target.value;updCnt()});
 $('doimp').addEventListener('click',()=>{const add=rows.filter(r=>r.on&&r.title.trim()&&isD(r.due));let i=0;
-  for(const r of add)tasks.push(norm({id:nid()+(i++),title:r.title.trim(),due:r.due,pri:r.pri,note:'',done:false,cat:r.cat,created:Date.now()+i}));
+  for(const r of add)tasks.push(norm({id:nid()+(i++),title:r.title.trim(),due:r.due,time:r.time,end:r.end,pri:r.pri,note:'',done:false,cat:r.cat,created:Date.now()+i}));
   persist();closeSheet();$('paste').value='';rows=[];
   const f=add.map(r=>r.due).sort()[0];if(f){const d=pd(f);view=new Date(d.getFullYear(),d.getMonth(),1)}
   render();toast(`${add.length}件を追加しました`,null)});
 
 /* 設定 */
-function renderNames(){$('cnames').innerHTML=cats.map((c,i)=>`<label class="cn c${i}"><i></i><input data-ci="${i}" value="${esc(c.name)}" maxlength="20" aria-label="カテゴリ${i+1}の名前"></label>`).join('')}
+function namesHtml(){return cats.map((c,i)=>`<label class="cn c${i}"><i></i><input data-ci="${i}" value="${esc(c.name)}" maxlength="20" aria-label="カテゴリ${i+1}の名前" placeholder="${esc(DEFC[i].name)}"></label>`).join('')}
+function renderNames(){$('cnames').innerHTML=namesHtml()}
+function openNames(){$('cnames2').innerHTML=namesHtml();openSheet('ovn');setTimeout(()=>{const f=$('cnames2').querySelector('input');if(f){f.focus();f.select()}},80)}
 $('opset').addEventListener('click',()=>{renderNames();$('rtext').value='';$('rfile').value='';openSheet('ovs')});
-$('cnames').addEventListener('change',e=>{const i=+e.target.dataset.ci;if(isNaN(i))return;cats[i].name=e.target.value.trim().slice(0,20)||DEFC[i].name;e.target.value=cats[i].name;LS.set(K.c,cats);render()});
+function onName(e,final){const i=+e.target.dataset.ci;if(isNaN(i))return;const v=e.target.value.trim().slice(0,20);cats[i].name=v||DEFC[i].name;if(final)e.target.value=cats[i].name;LS.set(K.c,cats);render()}
+for(const id of ['cnames','cnames2']){$(id).addEventListener('input',e=>onName(e,false));$(id).addEventListener('change',e=>onName(e,true))}
+$('nreset').addEventListener('click',()=>{cats=DEFC.map(c=>({...c}));LS.set(K.c,cats);$('cnames2').innerHTML=namesHtml();render();toast('元の名前に戻しました',null)});
 const backup=()=>JSON.stringify({app:'task-calendar',v:1,exported:new Date().toISOString(),cats,tasks});
 $('bdl').addEventListener('click',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='tasks-backup-'+todayS()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('バックアップを保存しました',null)}catch(e){toast('保存できませんでした。「コピー」をお試しください',null)}});
 $('bcp').addEventListener('click',()=>{const d=backup();
