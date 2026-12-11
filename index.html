@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f4f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1a1c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="タスク">
+<title>タスクカレンダー</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='10' width='52' height='48' rx='10' fill='%232f2b2e'/%3E%3Crect x='6' y='10' width='52' height='14' rx='7' fill='%23a8616d'/%3E%3Cpath d='M20 40l8 8 16-18' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Outfit:wght@300;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 落ち着いて上品な、スマホで片手で使う道具
+   IDEA: 上質な紙のスケジュール帳。カテゴリはインデックスシールの色
+   PICTURE: 月カレンダー。各日にカテゴリ色の小さな印が並ぶ
+   COLOUR and TYPE: 生成り・墨色、カテゴリはローズ／スレートブルー／セージ／サンド。Zen Kaku Gothic New、数字は Outfit
+   LAYOUT: 上にカテゴリのタブ、中央にカレンダー、下にリスト。右下の＋で追加 */
+:root{color-scheme:light dark;--bg:light-dark(#f7f4f1,#1b1a1c);--card:light-dark(#fff,#242326);--ink:light-dark(#2f2b2e,#ece7e9);--mute:light-dark(#857d82,#a39ba0);--line:light-dark(#e7e0dc,#363338);--soft:light-dark(#f2ecea,#2d2a2e);--late:light-dark(#b0434f,#ee8c96);--latebg:light-dark(#f6e1e3,#43272b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+.c0{--c:light-dark(#a8616d,#d99aa4)}.c1{--c:light-dark(#4f6a8f,#9fb6d8)}.c2{--c:light-dark(#5b7461,#a9c2ad)}.c3{--c:light-dark(#8a6d3f,#d4bc93)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans",system-ui,sans-serif;letter-spacing:.02em;overflow-x:clip;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+.num{font-family:Outfit,"Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-weight:500}
+.btn.primary{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.btn.danger{color:var(--late)}
+.btn:disabled{opacity:.4}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:4;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:6px}
+.month{margin-right:auto;display:flex;align-items:baseline;gap:6px}
+.month .y{font-size:14px;color:var(--mute)}
+.month .m{font-size:40px;line-height:1;font-weight:300}
+.month .mj{font-size:15px;color:var(--mute)}
+.ib{min-width:44px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;display:grid;place-items:center;padding:0 10px;font-size:14px}
+.ib svg{width:20px;height:20px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none;scroll-snap-type:x proximity}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;gap:7px;font-size:14px;white-space:nowrap;scroll-snap-align:start}
+.tab .dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--ink))}
+.tab .all{display:flex;gap:2px}.tab .all i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.tab .n{font-size:12px;color:var(--mute)}
+.tab.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.tab.on .n{color:inherit;opacity:.7}
+.warn{margin:10px 16px 0;padding:10px 14px;border-radius:10px;background:var(--latebg);color:var(--late);font-size:13px}
+</style>
+<header>
+  <div class="top">
+    <div class="month"><span class="y num" id="yy"></span><span class="m num" id="mm"></span><span class="mj">月</span></div>
+    <button class="ib" id="prev" aria-label="前の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="ib" id="today">今日</button>
+    <button class="ib" id="next" aria-label="次の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="ib" id="opset" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="カテゴリ"></nav>
+</header>
+<div class="warn" id="warn" hidden>このブラウザでは保存ができない設定になっています（プライベートブラウズなど）。閉じるとタスクが消えるのでご注意ください。</div>
+
+<style>
+main{padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));max-width:760px;margin:0 auto}
+.stats{display:flex;gap:8px;padding:12px 0 10px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.stats span{display:flex;align-items:baseline;gap:4px}
+.stats b{font-size:20px;font-weight:500;color:var(--ink)}
+.stats .over b{color:var(--late)}
+.stats span+span::before{content:"・";margin-right:4px}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px}
+.wk,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.wk div{font-size:11px;text-align:center;color:var(--mute);padding:2px 0 4px}
+.wk div:first-child{color:var(--late)}.wk div:last-child{color:light-dark(#4f6a8f,#9fb6d8)}
+.cell{min-height:54px;border:1px solid transparent;border-radius:9px;background:none;padding:3px 2px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.cell.out{opacity:.35}
+.cell.sel{border-color:var(--ink);background:var(--soft)}
+.cell .d{font-size:15px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;line-height:1}
+.cell.sun .d{color:var(--late)}.cell.sat .d{color:light-dark(#4f6a8f,#9fb6d8)}
+.cell.today .d{background:var(--ink);color:var(--card)}
+.dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:34px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.dots i.done{background:none;box-shadow:inset 0 0 0 1.5px var(--c);opacity:.6}
+.dots i.late{box-shadow:0 0 0 1.5px var(--card),0 0 0 3px var(--late)}
+.dots .more{font-size:9px;line-height:7px;color:var(--mute)}
+.chips{display:none}
+@media(min-width:640px){.cell{min-height:96px;align-items:stretch}.cell .d{align-self:flex-start}.dots{display:none}.chips{display:grid;gap:2px}
+.chip{font-size:11.5px;line-height:1.45;padding:1px 6px;border-radius:5px;background:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;border-left:3px solid var(--c)}
+.chip.late{background:var(--latebg);color:var(--late)}.chip.done{text-decoration:line-through;color:var(--mute)}.chips .more{font-size:11px;color:var(--mute)}}
+.hint{font-size:12px;color:var(--mute);margin:8px 2px 0}
+</style>
+<main>
+  <div class="stats" id="stats"></div>
+  <section class="cal" aria-label="カレンダー">
+    <div class="wk"><div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div></div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <p class="hint">日付をタップすると、その日のタスクだけを表示します。</p>
+
+<style>
+.lh{display:flex;align-items:center;gap:8px;margin:22px 0 6px}
+.lh h2{margin:0;font-size:17px;font-weight:500;margin-right:auto}
+.filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--soft);border-radius:10px;padding:4px 12px;font-size:13px;margin-bottom:6px}
+.filter button{border:0;background:none;text-decoration:underline;min-height:36px;padding:0 4px}
+.search{width:100%;font-size:16px;min-height:42px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:4px}
+.grp h3{margin:14px 0 2px;font-size:13px;font-weight:500;color:var(--mute);display:flex;gap:6px;align-items:center}
+.grp.late h3{color:var(--late)}
+.grp h3 .num{font-size:12px;background:var(--soft);border-radius:5px;padding:0 7px}
+.grp.late h3 .num{background:var(--late);color:var(--card)}
+.task{display:grid;grid-template-columns:46px minmax(0,1fr);border-bottom:1px solid var(--line)}
+.task .ck{appearance:none;width:24px;height:24px;margin:12px 11px;border:1.5px solid var(--mute);border-radius:7px;background:var(--card);display:grid;place-items:center}
+.task .ck:checked{background:var(--c);border-color:var(--c)}
+.task .ck:checked::after{content:"";width:6px;height:11px;border:solid var(--card);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.task .body{border:0;background:none;text-align:left;padding:10px 4px 10px 0;display:grid;gap:2px;min-height:48px}
+.task .body b{font-weight:500;overflow-wrap:anywhere}
+.task.done .body b{text-decoration:line-through;color:var(--mute)}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mute)}
+.meta .due{white-space:nowrap}.meta .due.late{color:var(--late);font-weight:700}
+.tag{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.hi{color:var(--late);border:1px solid currentColor;border-radius:4px;padding:0 5px;font-size:11px;line-height:1.5}
+.note{font-size:13px;color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{padding:20px;background:var(--card);border:1px dashed var(--line);border-radius:12px;font-size:14px;color:var(--mute);text-align:center;margin-top:8px}
+.empty .btn{margin-top:12px}
+details summary{font-size:13px;color:var(--mute);padding:14px 0;min-height:44px;cursor:pointer}
+.imp{width:100%;margin-top:18px;border-style:dashed;color:var(--mute)}
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;border:0;background:var(--ink);color:var(--card);display:grid;place-items:center;box-shadow:0 10px 24px -8px #0007;z-index:5}
+.fab svg{width:26px;height:26px}
+.toast{position:fixed;left:16px;right:96px;bottom:calc(26px + env(safe-area-inset-bottom));background:var(--ink);color:var(--card);padding:8px 8px 8px 16px;border-radius:12px;display:flex;align-items:center;gap:8px;font-size:14px;z-index:6;max-width:480px}
+.toast span{margin-right:auto}
+.toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;min-height:40px;padding:0 8px}
+</style>
+  <div class="lh"><h2 id="lt">やること</h2></div>
+  <div class="filter" id="filter" hidden></div>
+  <input class="search" id="q" type="search" placeholder="タスクを検索" aria-label="タスクを検索">
+  <div id="groups"></div>
+  <button class="btn imp" id="openimp" type="button">＋ スケジュールを貼り付けて取り込む</button>
+</main>
+<button class="fab" id="fab" aria-label="タスクを追加"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo">元に戻す</button></div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:10;background:light-dark(#2f2b2e59,#000a);display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+.sh{background:var(--card);width:100%;max-width:640px;max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;padding:8px 18px calc(20px + env(safe-area-inset-bottom));display:grid;gap:12px;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sh::before{content:"";width:40px;height:4px;border-radius:2px;background:var(--line);justify-self:center;margin-bottom:2px}
+.sh h2{margin:0;font-size:18px;font-weight:500}
+.sh p{margin:0;font-size:13px;color:var(--mute)}
+.sh label{display:grid;gap:4px;font-size:12.5px;font-weight:500;color:var(--mute)}
+.sh input:not([type=checkbox]),.sh select,.sh textarea{font-size:16px;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);width:100%}
+.sh textarea{min-height:70px;resize:vertical}
+.sh input,.sh select,.sh textarea{color:var(--ink)}
+.sh input:focus,.sh select:focus,.sh textarea:focus{border-color:var(--ink);outline:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.catpick{display:flex;gap:6px;flex-wrap:wrap}
+.catpick button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);display:flex;align-items:center;gap:6px;font-size:14px}
+.catpick button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.catpick button.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);background:var(--soft);font-weight:700}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acts .sp{margin-right:auto}
+.acts .btn.primary{flex:1 1 140px}
+.ex{font-size:12.5px;color:var(--mute);background:var(--soft);border-radius:10px;padding:10px 14px;white-space:pre-wrap;line-height:1.7}
+.pr{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pr .t{grid-column:2/-1}
+.pr .on{width:22px;height:22px;accent-color:var(--ink);grid-row:1/3}
+.pr .src{grid-column:2/-1;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.pr .src em{font-style:normal;color:var(--late)}
+.pr.off{opacity:.45}
+.pr select,.pr input{min-height:42px!important}
+.sec{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
+.sec h3{margin:0;font-size:15px;font-weight:500}
+.cn{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:center}
+.cn i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+</style>
+<div class="ov" id="ovf" hidden><form class="sh" id="form" autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="fh">
+  <h2 id="fh">タスクを追加</h2>
+  <label>やること<input id="ft" required maxlength="120" placeholder="例：見積もりを送る"></label>
+  <div><div style="font-size:12.5px;font-weight:500;color:var(--mute);margin-bottom:4px">カテゴリ</div><div class="catpick" id="fcat"></div></div>
+  <div class="two">
+    <label>期限<input type="date" id="fd" required></label>
+    <label>優先度<select id="fp"><option value="2">高</option><option value="1" selected>中</option><option value="0">低</option></select></label>
+  </div>
+  <label>メモ（任意）<textarea id="fn" maxlength="500"></textarea></label>
+  <div class="acts"><button class="btn danger sp" type="button" id="fdel" hidden>削除</button><button class="btn" type="button" data-close>キャンセル</button><button class="btn primary" type="submit" id="fs">追加する</button></div>
+</form></div>
+
+<div class="ov" id="ovi" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="ih">
+  <h2 id="ih">スケジュールをまとめて取り込む</h2>
+  <div id="st1" style="display:grid;gap:12px">
+    <p>メモやメールの予定をそのまま貼り付けてください。1行を1つのタスクとして、日付と内容を読み取ります。</p>
+    <textarea id="paste" style="min-height:160px" placeholder="ここに貼り付け"></textarea>
+    <div><div style="font-size:12.5px;font-weight:500;color:var(--mute);margin-bottom:4px">取り込み先のカテゴリ</div><div class="catpick" id="icat"></div></div>
+    <label>日付が見つからない行の期限<input type="date" id="defd"></label>
+    <div class="ex">読み取れる書き方の例
+12/15 企画書を提出【高】
+12月20日(土) 年賀状を出す【プライベート】
+明日 美容院を予約
+金曜まで　見積もりを送る【仕事2】
+12/24（日付だけの行の下は、その日のタスク）
+・ケーキを受け取る</div>
+    <div class="acts"><span class="sp"></span><button class="btn" type="button" data-close>キャンセル</button><button class="btn primary" type="button" id="parse">読み取る</button></div>
+  </div>
+  <div id="st2" style="display:none;gap:12px">
+    <p>内容を確認して、必要なら直してから追加してください。チェックを外した行は追加されません。</p>
+    <div id="pv"></div>
+    <div class="acts"><span class="sp" id="cnt" style="font-size:13px;color:var(--mute)"></span><button class="btn" type="button" id="back">戻る</button><button class="btn primary" type="button" id="doimp">追加する</button></div>
+  </div>
+</div></div>
+
+<div class="ov" id="ovs" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="sh">
+  <h2 id="sh">設定</h2>
+  <div class="sec" style="border:0;padding:0"><h3>カテゴリの名前</h3><div id="cnames" style="display:grid;gap:8px"></div></div>
+  <div class="sec"><h3>バックアップ</h3>
+    <p>タスクはこのスマホのブラウザの中に保存されています。ブラウザのデータを消すと消えてしまうので、ときどきバックアップを保存しておくと安心です。機種変更のときも、これで引き継げます。</p>
+    <div class="acts"><button class="btn" type="button" id="bdl">ファイルに保存</button><button class="btn" type="button" id="bcp">コピー</button></div>
+    <label>バックアップから戻す（ファイルを選ぶか、コピーした内容を貼り付け）<input type="file" id="rfile" accept=".json,application/json,text/plain"></label>
+    <textarea id="rtext" placeholder="コピーしたバックアップを貼り付け"></textarea>
+    <div class="acts"><span class="sp" style="font-size:12px;color:var(--mute)">今あるタスクは消さずに、ないものだけ追加します</span><button class="btn" type="button" id="rdo">戻す</button></div>
+  </div>
+  <div class="sec"><h3>完了したタスク</h3><div class="acts"><button class="btn danger" type="button" id="cdone">完了済みをすべて削除</button></div></div>
+  <div class="acts"><span class="sp"></span><button class="btn primary" type="button" data-close>閉じる</button></div>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayS=()=>ymd(new Date());
+const diff=s=>Math.round((pd(s)-pd(todayS()))/864e5);
+const PRI=['低','中','高'],WD='日月火水木金土';
+const K={t:'tc-tasks-v1',c:'tc-cats-v1',u:'tc-ui-v1'};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const DEFC=[{id:'p',name:'プライベート'},{id:'w1',name:'仕事1'},{id:'w2',name:'仕事2'},{id:'w3',name:'仕事3'}];
+const isD=s=>/^\d{4}-\d\d-\d\d$/.test(s||'');
+
+let cats=LS.get(K.c,null);
+if(!Array.isArray(cats)||cats.length!==4)cats=DEFC.map(c=>({...c}));
+cats=cats.map((c,i)=>({id:DEFC[i].id,name:String(c&&c.name||DEFC[i].name).slice(0,20)}));
+const ci=id=>Math.max(0,cats.findIndex(c=>c.id===id));
+const cname=id=>cats[ci(id)].name;
+function norm(t){return{id:String(t.id),title:String(t.title).slice(0,120),due:t.due,pri:[0,1,2].includes(+t.pri)?+t.pri:1,note:String(t.note||'').slice(0,500),done:!!t.done,cat:cats.some(c=>c.id===t.cat)?t.cat:'p',created:+t.created||Date.now()}}
+let tasks=(LS.get(K.t,[])||[]).filter(t=>t&&t.id&&t.title&&isD(t.due)).map(norm);
+let ui=LS.get(K.u,{})||{};
+let cur=ui.cat==='all'||cats.some(c=>c.id===ui.cat)?ui.cat:'all';
+let lastCat=cats.some(c=>c.id===ui.last)?ui.last:'p';
+let view=new Date();view.setDate(1);
+let sel=null,query='',editId=null,fcat='p',icat='p',undoFn=null,toastT=null;
+
+function persist(){const ok=LS.set(K.t,tasks);$('warn').hidden=ok}
+function saveUi(){LS.set(K.u,{cat:cur,last:lastCat})}
+const nid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const visible=()=>tasks.filter(t=>cur==='all'||t.cat===cur);
+
+function renderTabs(){
+  const open=c=>tasks.filter(t=>!t.done&&(c==='all'||t.cat===c)).length;
+  $('tabs').innerHTML=`<button class="tab${cur==='all'?' on':''}" data-cat="all"><span class="all">${cats.map((c,i)=>`<i class="c${i}"></i>`).join('')}</span>全部<span class="n num">${open('all')}</span></button>`+
+    cats.map((c,i)=>`<button class="tab c${i}${cur===c.id?' on':''}" data-cat="${c.id}"><span class="dot"></span>${esc(c.name)}<span class="n num">${open(c.id)}</span></button>`).join('');
+}
+function renderCal(){
+  const y=view.getFullYear(),m=view.getMonth();$('yy').textContent=y;$('mm').textContent=m+1;
+  const start=new Date(y,m,1-new Date(y,m,1).getDay()),by={},ts=todayS();
+  for(const t of visible())(by[t.due]=by[t.due]||[]).push(t);
+  let h='';
+  for(let i=0;i<42;i++){
+    const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),s=ymd(d);
+    if(i===35&&d.getMonth()!==m)break;
+    const L=(by[s]||[]).sort((a,b)=>a.done-b.done||b.pri-a.pri||ci(a.cat)-ci(b.cat));
+    const cls=['cell'];if(d.getMonth()!==m)cls.push('out');if(s===ts)cls.push('today');if(s===sel)cls.push('sel');if(d.getDay()===0)cls.push('sun');if(d.getDay()===6)cls.push('sat');
+    const late=t=>!t.done&&diff(t.due)<0;
+    h+=`<button class="${cls.join(' ')}" data-d="${s}" aria-label="${d.getMonth()+1}月${d.getDate()}日 タスク${L.filter(t=>!t.done).length}件"><span class="d num">${d.getDate()}</span>`+
+      `<span class="dots">${L.slice(0,4).map(t=>`<i class="c${ci(t.cat)}${t.done?' done':''}${late(t)?' late':''}"></i>`).join('')}${L.length>4?'<span class="more">+</span>':''}</span>`+
+      `<span class="chips">${L.slice(0,3).map(t=>`<span class="chip c${ci(t.cat)}${t.done?' done':''}${late(t)?' late':''}">${esc(t.title)}</span>`).join('')}${L.length>3?`<span class="more">ほか${L.length-3}件</span>`:''}</span></button>`;
+  }
+  $('grid').innerHTML=h;
+}
+function dueLabel(t){const n=diff(t.due),d=pd(t.due),b=`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`;
+  if(t.done)return[b,''];if(n<0)return[`${b}・${-n}日超過`,'late'];if(n===0)return[`${b}・今日まで`,'late'];if(n===1)return[`${b}・明日まで`,''];return[`${b}・あと${n}日`,'']}
+function item(t){const[dl,dc]=dueLabel(t),i=ci(t.cat);
+  return `<div class="task c${i}${t.done?' done':''}"><input class="ck" type="checkbox" data-done="${esc(t.id)}" ${t.done?'checked':''} aria-label="完了にする">
+  <button class="body" data-edit="${esc(t.id)}"><b>${esc(t.title)}</b><span class="meta"><span class="due ${dc}">${dl}</span>${cur==='all'?`<span class="tag c${i}">${esc(cats[i].name)}</span>`:''}${t.pri===2?'<span class="hi">優先度 高</span>':''}</span>${t.note?`<span class="note">${esc(t.note)}</span>`:''}</button></div>`}
+function renderList(){
+  $('lt').textContent=cur==='all'?'やること（全部）':'やること（'+cname(cur)+'）';
+  const q=query.trim().toLowerCase();
+  const L=visible().filter(t=>(!sel||t.due===sel)&&(!q||(t.title+' '+t.note).toLowerCase().includes(q))).sort((a,b)=>a.due.localeCompare(b.due)||b.pri-a.pri||a.created-b.created);
+  const f=$('filter');
+  if(sel){const d=pd(sel);f.hidden=false;f.innerHTML=`<span>${d.getMonth()+1}月${d.getDate()}日(${WD[d.getDay()]})のタスク</span><button id="clr">すべて表示</button>`}else f.hidden=true;
+  if(!tasks.length){$('groups').innerHTML=`<div class="empty">まだタスクがありません。右下の＋から追加してください。<br><button class="btn" id="sample">例のタスクを入れてみる</button></div>`;return}
+  const open=L.filter(t=>!t.done),done=L.filter(t=>t.done);
+  const G=[['期限切れ','late',t=>diff(t.due)<0],['今日まで','',t=>diff(t.due)===0],['7日以内','',t=>diff(t.due)>0&&diff(t.due)<=7],['それ以降','',t=>diff(t.due)>7]];
+  let h='';
+  for(const[n,c,fn]of G){const g=open.filter(fn);if(g.length)h+=`<div class="grp ${c}"><h3>${n}<span class="num">${g.length}</span></h3>${g.map(item).join('')}</div>`}
+  if(!open.length)h+=`<div class="empty">${q?'該当するタスクはありません。':sel?'この日のタスクはありません。＋で追加できます。':'未完了のタスクはありません。'}</div>`;
+  if(done.length)h+=`<details><summary>完了済み ${done.length}件</summary>${done.map(item).join('')}</details>`;
+  $('groups').innerHTML=h;
+}
+function renderStats(){const o=visible().filter(t=>!t.done);
+  $('stats').innerHTML=`<span class="over">期限切れ<b class="num">${o.filter(t=>diff(t.due)<0).length}</b></span><span>今日まで<b class="num">${o.filter(t=>diff(t.due)===0).length}</b></span><span>7日以内<b class="num">${o.filter(t=>diff(t.due)>0&&diff(t.due)<=7).length}</b></span>`}
+function render(){renderTabs();renderCal();renderList();renderStats()}
+
+/* シート */
+let openOv=null;
+function openSheet(id){openOv=$(id);openOv.hidden=false;document.body.style.overflow='hidden'}
+function closeSheet(){if(openOv)openOv.hidden=true;openOv=null;document.body.style.overflow=''}
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))closeSheet()}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openOv)closeSheet()});
+const pickHtml=(on)=>cats.map((c,i)=>`<button type="button" class="c${i}${on===c.id?' on':''}" data-c="${c.id}">${esc(c.name)}</button>`).join('');
+
+function openForm(t,date){
+  editId=t?t.id:null;
+  $('fh').textContent=t?'タスクを編集':'タスクを追加';$('fs').textContent=t?'保存する':'追加する';$('fdel').hidden=!t;
+  $('ft').value=t?t.title:'';$('fd').value=t?t.due:(date||sel||todayS());$('fp').value=t?t.pri:1;$('fn').value=t?t.note:'';
+  fcat=t?t.cat:(cur!=='all'?cur:lastCat);$('fcat').innerHTML=pickHtml(fcat);
+  openSheet('ovf');if(!t)setTimeout(()=>$('ft').focus(),60);
+}
+$('fcat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;fcat=b.dataset.c;$('fcat').innerHTML=pickHtml(fcat)});
+$('form').addEventListener('submit',e=>{e.preventDefault();
+  const title=$('ft').value.trim(),due=$('fd').value;if(!title||!isD(due))return;
+  const old=editId&&tasks.find(x=>x.id===editId);
+  const t=norm({id:old?old.id:nid(),title,due,pri:+$('fp').value,note:$('fn').value.trim(),done:old?old.done:false,cat:fcat,created:old?old.created:Date.now()});
+  if(old)tasks[tasks.indexOf(old)]=t;else tasks.push(t);
+  lastCat=fcat;saveUi();persist();closeSheet();
+  if(!old){const d=pd(due);if(d.getMonth()!==view.getMonth()||d.getFullYear()!==view.getFullYear())view=new Date(d.getFullYear(),d.getMonth(),1)}
+  render();if(!old)toast('追加しました',null)});
+$('fdel').addEventListener('click',()=>{const t=tasks.find(x=>x.id===editId);if(!t)return;tasks=tasks.filter(x=>x!==t);persist();closeSheet();render();
+  toast('「'+t.title.slice(0,14)+'」を削除しました',()=>{tasks.push(t);persist();render()})});
+
+function toast(msg,undo){undoFn=undo;$('tmsg').textContent=msg;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true;undoFn=null},undo?6000:2500)}
+$('undo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast').hidden=true});
+
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;cur=b.dataset.cat;saveUi();render();b.scrollIntoView({inline:'nearest',block:'nearest'})});
+$('grid').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;const d=c.dataset.d;sel=sel===d?null:d;
+  const dt=pd(d);if(dt.getMonth()!==view.getMonth())view=new Date(dt.getFullYear(),dt.getMonth(),1);render()});
+$('groups').addEventListener('change',e=>{const id=e.target.dataset.done;if(!id)return;const t=tasks.find(x=>x.id===id);if(!t)return;t.done=e.target.checked;persist();setTimeout(render,180)});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.edit){const t=tasks.find(x=>x.id===b.dataset.edit);if(t)openForm(t)}
+  else if(b.id==='clr'){sel=null;render()}
+  else if(b.id==='sample'){const a=(n,title,cat,pri)=>{const d=new Date();d.setDate(d.getDate()+n);tasks.push(norm({id:nid(),title,due:ymd(d),pri,note:'',done:false,cat,created:Date.now()}))};
+    a(-1,'請求書の確認','w1',1);a(0,'企画書を提出する','w1',2);a(2,'見積もりを送る','w2',1);a(4,'定例の資料づくり','w3',1);a(3,'歯医者の予約','p',0);a(9,'旅行の宿を決める','p',1);persist();render()}});
+$('fab').addEventListener('click',()=>openForm(null));
+$('q').addEventListener('input',e=>{query=e.target.value;renderList()});
+$('prev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()});
+$('next').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()});
+$('today').addEventListener('click',()=>{const n=new Date();view=new Date(n.getFullYear(),n.getMonth(),1);sel=null;render()});
+let sx=null,sy=null;
+$('grid').addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+$('grid').addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){view=new Date(view.getFullYear(),view.getMonth()+(dx<0?1:-1),1);render()}},{passive:true});
+
+/* まとめて取り込み */
+function inferYear(m,d){const t=pd(todayS());let dt=new Date(t.getFullYear(),m-1,d);if((t-dt)/864e5>30)dt=new Date(t.getFullYear()+1,m-1,d);return dt}
+const okD=(dt,m,d)=>dt.getMonth()===m-1&&dt.getDate()===d;
+function findDate(s){const t=pd(todayS());
+  const P=[
+    [/(\d{4})\s*[\/\-\.年]\s*(\d{1,2})\s*[\/\-\.月]\s*(\d{1,2})\s*日?/,x=>{const dt=new Date(+x[1],x[2]-1,+x[3]);return okD(dt,+x[2],+x[3])?dt:null}],
+    [/(?<![\d\/])(\d{1,2})\s*[\/月]\s*(\d{1,2})\s*日?(?![\d:：\/])/,x=>{const dt=inferYear(+x[1],+x[2]);return okD(dt,+x[1],+x[2])?dt:null}],
+    [/明後日|あさって/,()=>new Date(t.getFullYear(),t.getMonth(),t.getDate()+2)],
+    [/明日|あした/,()=>new Date(t.getFullYear(),t.getMonth(),t.getDate()+1)],
+    [/今日|本日|きょう/,()=>t],
+    [/(\d+)\s*日後/,x=>new Date(t.getFullYear(),t.getMonth(),t.getDate()+ +x[1])],
+    [/(来週|再来週|今週)?\s*の?\s*([月火水木金土日])曜(日)?/,x=>{const w=WD.indexOf(x[2]);let add;
+      if(x[1]==='今週'||!x[1])add=(w-t.getDay()+7)%7;else{const mon=(t.getDay()+6)%7;add=7-mon+((w+6)%7)+(x[1]==='再来週'?7:0)}
+      return new Date(t.getFullYear(),t.getMonth(),t.getDate()+add)}]];
+  for(const[re,fn]of P){const m=s.match(re);if(m){const dt=fn(m);if(dt)return{dt,at:m.index,len:m[0].length}}}return null}
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function parseLine(line){
+  let s=line.replace(/\t+/g,'  ').replace(/　/g,' ').trim();
+  s=s.replace(/^([・\-\*•●○◯■□☐☑✓✔▶►→]|\d{1,2}[\.\)）]\s)\s*/,'');
+  let cat=null;
+  for(const c of cats){const n=reEsc(c.name);const re=new RegExp(`【\\s*${n}\\s*】|\\[\\s*${n}\\s*\\]|[（(]\\s*${n}\\s*[)）]|^${n}\\s*[:：]`);if(re.test(s)){cat=c.id;s=s.replace(re,' ');break}}
+  let pri=1;
+  if(/【\s*高\s*】|\[\s*高\s*\]|[（(]\s*高\s*[)）]|至急|重要|[!！]+\s*$/.test(s))pri=2;else if(/【\s*低\s*】|\[\s*低\s*\]|[（(]\s*低\s*[)）]/.test(s))pri=0;
+  s=s.replace(/【\s*[高中低]\s*】|\[\s*[高中低]\s*\]|[（(]\s*[高中低]\s*[)）]/g,'').replace(/[!！]+\s*$/,'');
+  const f=findDate(s);let title=s,due=null;
+  if(f){due=ymd(f.dt);title=s.slice(0,f.at)+' '+s.slice(f.at+f.len)}
+  title=title.replace(/[（(]\s*[月火水木金土日](曜日?)?\s*[)）]/g,'').replace(/(までに|まで|締め?切り?|〆切|期限)\s*[:：]?/g,' ').replace(/\s{2,}/g,' ')
+    .replace(/^[\s:：\-–—、,，|｜。.]+|[\s:：\-–—、,，|｜]+$/g,'').trim();
+  return{title,due,pri,cat};
+}
+let rows=[];
+function parseAll(text,defd,dcat){let head=null;const out=[];
+  for(const line of text.split(/\r?\n/)){if(!line.trim())continue;const p=parseLine(line);
+    if(p.due&&!p.title){head=p.due;continue}if(!p.title)continue;
+    let src='date';if(!p.due){if(head){p.due=head;src='head'}else{p.due=defd;src='none'}}
+    p.cat=p.cat||dcat;const dup=tasks.some(t=>t.title===p.title&&t.due===p.due);
+    out.push({...p,src,dup,on:!dup,line:line.trim()})}
+  return out}
+function renderPv(){
+  $('pv').innerHTML=rows.length?rows.map((r,i)=>`<div class="pr${r.on?'':' off'}" data-i="${i}">
+    <input class="on" type="checkbox" data-k="on" ${r.on?'checked':''} aria-label="追加する">
+    <input class="t" type="text" data-k="title" value="${esc(r.title)}" aria-label="やること">
+    <input type="date" data-k="due" value="${esc(r.due)}" aria-label="期限" style="grid-column:2/-1">
+    <select data-k="cat" aria-label="カテゴリ">${cats.map(c=>`<option value="${c.id}"${r.cat===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}</select>
+    <select data-k="pri" aria-label="優先度">${[2,1,0].map(v=>`<option value="${v}"${r.pri===v?' selected':''}>優先度 ${PRI[v]}</option>`).join('')}</select>
+    <div class="src">${r.dup?'<em>同じタスクが登録済み</em>　':''}${r.src==='none'?'<em>日付なし→指定の期限</em>　':r.src==='head'?'上の日付の行から　':''}元：${esc(r.line)}</div></div>`).join('')
+    :'<div class="empty">タスクを読み取れませんでした。1行に1つずつ書かれているか確認してください。</div>';
+  updCnt()}
+function updCnt(){const n=rows.filter(r=>r.on&&r.title.trim()&&isD(r.due)).length;$('cnt').textContent=`${n}件を追加`;$('doimp').disabled=!n}
+$('openimp').addEventListener('click',()=>{icat=cur!=='all'?cur:lastCat;$('icat').innerHTML=pickHtml(icat);$('defd').value=sel||todayS();$('st1').style.display='grid';$('st2').style.display='none';openSheet('ovi')});
+$('icat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;icat=b.dataset.c;$('icat').innerHTML=pickHtml(icat)});
+$('parse').addEventListener('click',()=>{const txt=$('paste').value;if(!txt.trim()){$('paste').focus();return}
+  rows=parseAll(txt,isD($('defd').value)?$('defd').value:todayS(),icat);$('st1').style.display='none';$('st2').style.display='grid';renderPv();$('ovi').firstElementChild.scrollTop=0});
+$('back').addEventListener('click',()=>{$('st2').style.display='none';$('st1').style.display='grid'});
+$('pv').addEventListener('input',e=>{const el=e.target.closest('.pr');if(!el)return;const r=rows[+el.dataset.i],k=e.target.dataset.k;if(!r||!k)return;
+  if(k==='on'){r.on=e.target.checked;el.classList.toggle('off',!r.on)}else if(k==='pri')r.pri=+e.target.value;else r[k]=e.target.value;updCnt()});
+$('doimp').addEventListener('click',()=>{const add=rows.filter(r=>r.on&&r.title.trim()&&isD(r.due));let i=0;
+  for(const r of add)tasks.push(norm({id:nid()+(i++),title:r.title.trim(),due:r.due,pri:r.pri,note:'',done:false,cat:r.cat,created:Date.now()+i}));
+  persist();closeSheet();$('paste').value='';rows=[];
+  const f=add.map(r=>r.due).sort()[0];if(f){const d=pd(f);view=new Date(d.getFullYear(),d.getMonth(),1)}
+  render();toast(`${add.length}件を追加しました`,null)});
+
+/* 設定 */
+function renderNames(){$('cnames').innerHTML=cats.map((c,i)=>`<label class="cn c${i}"><i></i><input data-ci="${i}" value="${esc(c.name)}" maxlength="20" aria-label="カテゴリ${i+1}の名前"></label>`).join('')}
+$('opset').addEventListener('click',()=>{renderNames();$('rtext').value='';$('rfile').value='';openSheet('ovs')});
+$('cnames').addEventListener('change',e=>{const i=+e.target.dataset.ci;if(isNaN(i))return;cats[i].name=e.target.value.trim().slice(0,20)||DEFC[i].name;e.target.value=cats[i].name;LS.set(K.c,cats);render()});
+const backup=()=>JSON.stringify({app:'task-calendar',v:1,exported:new Date().toISOString(),cats,tasks});
+$('bdl').addEventListener('click',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='tasks-backup-'+todayS()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('バックアップを保存しました',null)}catch(e){toast('保存できませんでした。「コピー」をお試しください',null)}});
+$('bcp').addEventListener('click',()=>{const d=backup();
+  (navigator.clipboard?navigator.clipboard.writeText(d):Promise.reject()).then(()=>toast('コピーしました。メモアプリなどに貼って保管してください',null))
+  .catch(()=>{$('rtext').value=d;$('rtext').select();toast('下の欄の内容を長押しでコピーしてください',null)})});
+$('rfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>{$('rtext').value=t}).catch(()=>toast('ファイルを読めませんでした',null))});
+$('rdo').addEventListener('click',()=>{let d;try{d=JSON.parse($('rtext').value)}catch(e){toast('バックアップの形式が正しくありません',null);return}
+  if(!d||!Array.isArray(d.tasks)){toast('バックアップの形式が正しくありません',null);return}
+  if(Array.isArray(d.cats)&&d.cats.length===4)d.cats.forEach((c,i)=>{if(c&&c.name)cats[i].name=String(c.name).slice(0,20)});LS.set(K.c,cats);
+  const ids=new Set(tasks.map(t=>t.id));let n=0;for(const t of d.tasks)if(t&&t.id&&t.title&&isD(t.due)&&!ids.has(String(t.id))){tasks.push(norm(t));n++}
+  persist();renderNames();render();$('rtext').value='';toast(`${n}件のタスクを戻しました`,null)});
+$('cdone').addEventListener('click',()=>{const old=tasks.slice(),n=tasks.filter(t=>t.done).length;if(!n){toast('完了済みのタスクはありません',null);return}
+  tasks=tasks.filter(t=>!t.done);persist();closeSheet();render();toast(`完了済み${n}件を削除しました`,()=>{tasks=old;persist();render()})});
+
+if(!LS.set('tc-test',1))$('warn').hidden=false;
+render();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+setInterval(render,600000);
+}
+</script>
+</body>
+</html>
