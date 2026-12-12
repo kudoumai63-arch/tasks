@@ -306,9 +306,12 @@ NotionのZIP・CSVファイルも「ファイルから読み込む」でOK
   <div class="sec"><h3>バックアップ</h3>
     <p>タスクはこのスマホのブラウザの中に保存されています。ブラウザのデータを消すと消えてしまうので、ときどきバックアップを保存しておくと安心です。機種変更のときも、これで引き継げます。</p>
     <div class="acts"><button class="btn" type="button" id="bdl">ファイルに保存</button><button class="btn" type="button" id="bcp">コピー</button></div>
-    <label>バックアップから戻す（ファイルを選ぶか、コピーした内容を貼り付け）<input type="file" id="rfile" accept=".json,application/json,text/plain"></label>
-    <textarea id="rtext" placeholder="コピーしたバックアップを貼り付け"></textarea>
-    <div class="acts"><span class="sp" style="font-size:12px;color:var(--mute)">今あるタスクは消さずに、ないものだけ追加します</span><button class="btn" type="button" id="rdo">戻す</button></div>
+    <div class="lb" style="margin:6px 0 0">バックアップから戻す</div>
+    <label class="btn" style="display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink)">バックアップのファイルを選んで戻す<input type="file" id="rfile" hidden></label>
+    <label class="chk"><input type="checkbox" id="rover" checked> 同じ予定は、バックアップの内容で上書きする（完了や変更も反映）</label>
+    <div class="ocr" id="rres" hidden><span id="rmsg"></span></div>
+    <textarea id="rtext" placeholder="または、コピーしたバックアップをここに貼り付け"></textarea>
+    <div class="acts"><span class="sp" style="font-size:12px;color:var(--mute)">今あるタスクは消えません</span><button class="btn" type="button" id="rdo">貼り付けた内容で戻す</button></div>
   </div>
   <div class="sec"><h3>カレンダーの表示</h3><div class="vmode" id="vmode"><button type="button" data-v="0">予定の名前を表示</button><button type="button" data-v="1">点だけで表示</button></div></div>
   <div class="sec"><h3>学習計画</h3><div id="plans" style="display:grid;gap:8px"></div></div>
@@ -846,7 +849,7 @@ $('doimp').addEventListener('click',()=>{const add=rows.filter(r=>r.on&&r.title.
 function namesHtml(){return cats.map((c,i)=>`<label class="cn c${i}"><i></i><input data-ci="${i}" value="${esc(c.name)}" maxlength="20" aria-label="カテゴリ${i+1}の名前" placeholder="${esc(DEFC[i].name)}"></label>`).join('')}
 function renderNames(){$('cnames').innerHTML=namesHtml()}
 function openNames(){$('cnames2').innerHTML=namesHtml();openSheet('ovn');setTimeout(()=>{const f=$('cnames2').querySelector('input');if(f){f.focus();f.select()}},80)}
-$('opset').addEventListener('click',()=>{renderNames();renderPlans();renderVmode();$('rtext').value='';$('rfile').value='';openSheet('ovs')});
+$('opset').addEventListener('click',()=>{renderNames();renderPlans();renderVmode();$('rtext').value='';$('rfile').value='';$('rres').hidden=true;openSheet('ovs')});
 function onName(e,final){const i=+e.target.dataset.ci;if(isNaN(i))return;const v=e.target.value.trim().slice(0,20);cats[i].name=v||DEFC[i].name;if(final)e.target.value=cats[i].name;LS.set(K.c,cats);render()}
 for(const id of ['cnames','cnames2']){$(id).addEventListener('input',e=>onName(e,false));$(id).addEventListener('change',e=>onName(e,true))}
 $('nreset').addEventListener('click',()=>{cats=DEFC.map(c=>({...c}));LS.set(K.c,cats);$('cnames2').innerHTML=namesHtml();render();toast('元の名前に戻しました',null)});
@@ -855,13 +858,24 @@ $('bdl').addEventListener('click',()=>{try{const a=document.createElement('a');a
 $('bcp').addEventListener('click',()=>{const d=backup();
   (navigator.clipboard?navigator.clipboard.writeText(d):Promise.reject()).then(()=>toast('コピーしました。メモアプリなどに貼って保管してください',null))
   .catch(()=>{$('rtext').value=d;$('rtext').select();toast('下の欄の内容を長押しでコピーしてください',null)})});
-$('rfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>{$('rtext').value=t}).catch(()=>toast('ファイルを読めませんでした',null))});
-$('rdo').addEventListener('click',()=>{let d;try{d=JSON.parse($('rtext').value)}catch(e){toast('バックアップの形式が正しくありません',null);return}
-  if(!d||!Array.isArray(d.tasks)){toast('バックアップの形式が正しくありません',null);return}
-  if(Array.isArray(d.cats)&&d.cats.length===4)d.cats.forEach((c,i)=>{if(c&&c.name)cats[i].name=String(c.name).slice(0,20)});LS.set(K.c,cats);
-  const ids=new Set(tasks.map(t=>t.id));let n=0;for(const t of d.tasks)if(t&&t.id&&t.title&&isD(t.due)&&!ids.has(String(t.id))){tasks.push(norm(t));n++}
+function restoreText(raw){const res=m=>{$('rres').hidden=false;$('rmsg').textContent=m;toast(m,null)};
+  let txt=String(raw||'').replace(/^﻿/,'').trim();const i=txt.indexOf('{'),j=txt.lastIndexOf('}');
+  if(i<0||j<i){res('バックアップの内容が見つかりませんでした。「tasks-backup-日付.json」のファイルを選んでください');return}
+  let d;try{d=JSON.parse(txt.slice(i,j+1))}catch(e){res('バックアップの内容が途中で切れているか、形式がちがいます。もう一度バックアップを保存してからお試しください');return}
+  if(!d||!Array.isArray(d.tasks)){res('このファイルはバックアップではないようです。「tasks-backup-日付.json」のファイルを選んでください');return}
+  const old=tasks.slice(),oldC=cats.map(c=>({...c})),over=$('rover').checked;let add=0,upd=0,same=0;
+  if(Array.isArray(d.cats)&&d.cats.length===4)d.cats.forEach((c,k)=>{if(c&&c.name)cats[k].name=String(c.name).slice(0,20)});LS.set(K.c,cats);
+  const idx=new Map(tasks.map((t,k)=>[t.id,k]));
+  for(const t of d.tasks){if(!(t&&t.id&&t.title&&isD(t.due)))continue;const n=norm(t),k=idx.get(n.id);
+    if(k===undefined){tasks.push(n);idx.set(n.id,tasks.length-1);add++}
+    else if(over&&JSON.stringify(tasks[k])!==JSON.stringify(n)){tasks[k]=n;upd++}else same++}
   if(Array.isArray(d.hist))for(const h of d.hist)if(h&&h.title&&!hist.some(x=>x.title===h.title))hist.push({...h,title:String(h.title).slice(0,120)});LS.set(KH,hist);
-  persist();renderNames();render();$('rtext').value='';toast(`${n}件のタスクを戻しました`,null)});
+  persist();renderNames();render();$('rtext').value='';
+  const m=`戻しました：追加 ${add}件${over?`・上書き ${upd}件`:''}・変更なし ${same}件`;$('rres').hidden=false;$('rmsg').textContent=m;
+  toast(m,()=>{tasks=old;cats=oldC;LS.set(K.c,cats);persist();renderNames();render();$('rmsg').textContent='戻す前の状態に戻しました'})}
+$('rfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  f.text().then(restoreText).catch(()=>{$('rres').hidden=false;$('rmsg').textContent='ファイルを開けませんでした。もう一度選び直してください'})});
+$('rdo').addEventListener('click',()=>{if(!$('rtext').value.trim()){$('rtext').focus();return}restoreText($('rtext').value)});
 $('cdone').addEventListener('click',()=>{const old=tasks.slice(),n=tasks.filter(t=>t.done).length;if(!n){toast('完了済みのタスクはありません',null);return}
   tasks=tasks.filter(t=>!t.done);persist();closeSheet();render();toast(`完了済み${n}件を削除しました`,()=>{tasks=old;persist();render()})});
 
