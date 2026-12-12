@@ -619,7 +619,9 @@ function renderPv(){
 function updCnt(){const n=rows.filter(r=>r.on&&r.title.trim()&&isD(r.due)).length;$('cnt').textContent=`${n}件を追加`;$('doimp').disabled=!n}
 $('openimp').addEventListener('click',()=>{fromPlan=false;$('ocr').hidden=true;icat=cur!=='all'?cur:lastCat;$('icat').innerHTML=pickHtml(icat);$('defd').value=sel||todayS();$('st1').style.display='grid';$('st2').style.display='none';openSheet('ovi')});
 $('icat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;icat=b.dataset.c;$('icat').innerHTML=pickHtml(icat)});
+const isBackup=t=>/"app"\s*:\s*"task-calendar"/.test(t||'')&&/"tasks"\s*:/.test(t||'');
 $('parse').addEventListener('click',()=>{const txt=$('paste').value;if(!txt.trim()){$('paste').focus();return}
+  if(isBackup(txt)){closeSheet();$('paste').value='';restoreText(txt);return}
   rows=parseAll(txt,isD($('defd').value)?$('defd').value:todayS(),icat);$('st1').style.display='none';$('st2').style.display='grid';renderPv();$('ovi').firstElementChild.scrollTop=0});
 let zipLib=null;
 function loadZip(){return zipLib||(zipLib=new Promise((ok,ng)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=()=>window.JSZip?ok(window.JSZip):ng();sc.onerror=()=>{zipLib=null;ng()};document.head.appendChild(sc)}))}
@@ -633,6 +635,7 @@ $('ifile').addEventListener('change',async e=>{const f=e.target.files&&e.target.
   try{let t;
     if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){toast('ZIPを開いています…',null);t=await csvFromZip(await f.arrayBuffer(),0);if(!t){toast('ZIPの中に表（CSV）が見つかりませんでした',null);return}}
     else t=await f.text();
+    if(isBackup(t)){closeSheet();restoreText(t);return}
     $('paste').value=t.replace(/^\uFEFF/,'');toast('読み込みました。「読み取る」を押してください',null)}
   catch(err){toast(zipLib===null?'ZIPを開けませんでした。通信を確認してもう一度お試しください':'ファイルを読めませんでした',null)}});
 /* 画像の読み取り（スマホの中で処理。画像はどこにも送られません） */
