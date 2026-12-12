@@ -55,6 +55,14 @@ header{position:sticky;top:0;z-index:4;background:var(--bg);padding:calc(10px + 
 .tab.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .tab.on .n{color:inherit;opacity:.7}
 .tab.edit{border-style:dashed;color:var(--mute);background:none}.tab.edit svg{width:15px;height:15px}
+.views{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--soft);border-radius:12px;padding:3px;margin-top:10px}
+.views button{min-height:38px;border:0;border-radius:9px;background:none;font-size:14px;color:var(--mute);padding:0 4px;white-space:nowrap}
+.views button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px #0000001a}
+.h0{--c:light-dark(#a8616d,#d99aa4)}.h1{--c:light-dark(#4f6a8f,#9fb6d8)}.h2{--c:light-dark(#5b7461,#a9c2ad)}.h3{--c:light-dark(#8a6d3f,#d4bc93)}.h4{--c:light-dark(#7a5c8a,#c7abd6)}.h5{--c:light-dark(#3f7f86,#94cbd1)}
+.hdots{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;width:100%}
+.hdots i{width:6px;height:6px;border-radius:50%;box-shadow:inset 0 0 0 1.2px var(--c)}.hdots i.on{background:var(--c);box-shadow:none}
+.hr{font-size:9px;line-height:1;color:var(--mute)}
+.cell.allok{background:light-dark(#eef2ec,#27302a)}
 .warn{margin:10px 16px 0;padding:10px 14px;border-radius:10px;background:var(--latebg);color:var(--late);font-size:13px}
 </style>
 <header>
@@ -65,6 +73,7 @@ header{position:sticky;top:0;z-index:4;background:var(--bg);padding:calc(10px + 
     <button class="ib" id="next" aria-label="次の月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="ib" id="opset" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </div>
+  <div class="views" id="views" role="tablist" aria-label="表示の切り替え"></div>
   <nav class="tabs" id="tabs" aria-label="カテゴリ"></nav>
 </header>
 <div class="warn" id="warn" hidden>このブラウザでは保存ができない設定になっています（プライベートブラウズなど）。閉じるとタスクが消えるのでご注意ください。</div>
@@ -98,6 +107,9 @@ body:not(.dotmode) .dots{display:none}
 .chips{display:grid;gap:2px;width:100%}
 .chip{display:block;font-size:9.5px;line-height:1.4;padding:1px 2px 1px 3px;border-radius:3px;background:color-mix(in srgb,var(--c) 17%,var(--card));border-left:2px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:left;letter-spacing:0}
 .chip .ct{display:none}
+.chip.todo{background:var(--card);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);border-left-width:1px}
+.chip.todo::before{content:"□";color:var(--c);margin-right:1px}.chip.todo.done::before{content:"☑"}
+.dots i.todo{border-radius:2px}
 .chip.late{background:var(--latebg);color:var(--late);border-left-color:var(--late)}.chip.done{text-decoration:line-through;color:var(--mute);background:var(--soft)}
 .chips .more{font-size:9.5px;line-height:1.2;color:var(--mute);text-align:center}
 body.dotmode .chips{display:none}
@@ -112,7 +124,7 @@ body.dotmode .chips{display:none}
     <div class="wk"><div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div></div>
     <div class="grid" id="grid"></div>
   </section>
-  <p class="hint">日付をタップすると、その日のタスクだけを表示します。表示は設定で「点だけ」に切り替えられます。</p>
+  <p class="hint" id="calhint"></p>
 
 <style>
 .lh{display:flex;align-items:center;gap:8px;margin:22px 0 6px}
@@ -124,7 +136,22 @@ body.dotmode .chips{display:none}
 .grp.late h3{color:var(--late)}
 .grp h3 .num{font-size:12px;background:var(--soft);border-radius:5px;padding:0 7px}
 .grp.late h3 .num{background:var(--late);color:var(--card)}
-.task{display:grid;grid-template-columns:46px minmax(0,1fr);border-bottom:1px solid var(--line)}
+.task{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--line)}
+.task.todo .ck{border-radius:50%}
+.mv{border:1px solid var(--line);background:var(--card);border-radius:8px;min-height:36px;padding:0 10px;font-size:12.5px;margin-right:2px;white-space:nowrap}
+.meta .from{white-space:nowrap}
+.sech{display:flex;align-items:center;gap:6px;margin:18px 0 2px;font-size:13px;font-weight:700;color:var(--mute)}
+.sech .num{font-size:12px;font-weight:500;background:var(--soft);border-radius:5px;padding:0 7px}
+.sech.late{color:var(--late)}.sech.late .num{background:var(--late);color:var(--card)}
+.sech button{margin-left:auto;border:0;background:none;text-decoration:underline;font-size:13px;min-height:40px;color:var(--ink);font-weight:500}
+.none{font-size:13px;color:var(--mute);padding:8px 2px 10px;border-bottom:1px solid var(--line)}
+.qadd{display:flex;gap:6px;margin-top:10px}.qadd input{flex:1;font-size:16px;min-height:46px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.qadd input:focus{border-color:var(--ink);outline:none}
+.addl{border:0;background:none;color:var(--mute);min-height:44px;font-size:13.5px;text-decoration:underline;padding:0 2px}
+.lh .ib{min-height:40px;min-width:40px;font-size:18px}.lh #dtoday{font-size:13px}
+.kindsw{display:grid;grid-template-columns:1fr 1fr;gap:2px;background:var(--soft);border-radius:12px;padding:3px}
+.kindsw button{min-height:42px;border:0;border-radius:9px;background:none;font-size:15px;color:var(--mute)}
+.kindsw button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 3px #0000001a}
 .task .ck{appearance:none;width:24px;height:24px;margin:12px 11px;border:1.5px solid var(--mute);border-radius:7px;background:var(--card);display:grid;place-items:center}
 .task .ck:checked{background:var(--c);border-color:var(--c)}
 .task .ck:checked::after{content:"";width:6px;height:11px;border:solid var(--card);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
@@ -147,13 +174,32 @@ details summary{font-size:13px;color:var(--mute);padding:14px 0;min-height:44px;
 .toast span{margin-right:auto}
 .toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;min-height:40px;padding:0 8px}
 </style>
-  <div class="lh"><h2 id="lt">やること</h2></div>
+  <section id="tasksec">
+  <div class="lh"><h2 id="lt"></h2><button class="ib" id="dtoday" type="button" hidden>今日</button><button class="ib" id="dprev" type="button" aria-label="前の日">‹</button><button class="ib" id="dnext" type="button" aria-label="次の日">›</button></div>
   <div class="filter" id="filter" hidden></div>
-  <input class="search" id="q" type="search" placeholder="タスクを検索" aria-label="タスクを検索">
+  <input class="search" id="q" type="search" placeholder="予定・やることを検索（全部の日から）" aria-label="予定・やることを検索">
   <div id="groups"></div>
   <button class="btn imp" id="openimp" type="button">＋ スケジュールを貼り付けて取り込む</button>
   <button class="btn imp" id="openplan" type="button" style="margin-top:8px">＋ 学習計画を作る（資格・試験）</button>
-  <button class="btn imp" id="openxl" type="button" style="margin-top:8px">Excelで書き出す（印刷用カレンダー）</button>
+  </section>
+<style>
+.hab{display:grid;grid-template-columns:58px minmax(0,1fr) 48px;align-items:center;border-bottom:1px solid var(--line);min-height:66px}
+.hchk{width:46px;height:46px;border-radius:50%;border:2px solid var(--c);background:var(--card);display:grid;place-items:center;margin-left:4px;transition:background .15s}
+.hchk svg{width:22px;height:22px;opacity:0;color:var(--card)}.hchk.on{background:var(--c)}.hchk.on svg{opacity:1}
+.hchk:disabled{opacity:.35}
+.hab .nm{padding:8px 4px;display:grid;gap:2px}.hab b{font-weight:500;overflow-wrap:anywhere}.hab small{font-size:12px;color:var(--mute)}
+.hab .ed{border:0;background:none;min-height:44px;color:var(--mute);font-size:13px}
+.hday{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:22px 0 4px}.hday h2{margin:0;font-size:17px;font-weight:500;margin-right:auto}
+.hday button{border:0;background:none;text-decoration:underline;min-height:40px;font-size:13px}
+.hnote{font-size:12.5px;color:var(--mute);margin:2px 0 6px}
+</style>
+<section id="habsec" hidden>
+  <div class="hday"><h2 id="hdt">今日の習慣</h2><button type="button" id="htoday" hidden>今日に戻る</button></div>
+  <p class="hnote" id="hnote">丸をタップすると「できた」になります。カレンダーの日付をタップすると、その日の記録をつけられます。</p>
+  <div id="hlist"></div>
+  <button class="btn imp" id="addhab" type="button">＋ 習慣を追加</button>
+</section>
+  <button class="btn imp" id="openxl" type="button" style="margin-top:8px">Excelで書き出す（印刷用）</button>
 </main>
 <button class="fab" id="fab" aria-label="タスクを追加"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo">元に戻す</button></div>
@@ -194,6 +240,10 @@ details summary{font-size:13px;color:var(--mute);padding:14px 0;min-height:44px;
 .perr{font-size:13.5px;color:var(--late);background:var(--latebg);border-radius:10px;padding:10px 14px}
 .pl{display:flex;align-items:center;gap:10px;justify-content:space-between}.pl small{color:var(--mute);margin-left:8px;font-size:12px}
 .chk{display:flex!important;align-items:center;gap:10px;font-size:14px!important;color:var(--ink)!important;min-height:44px}.chk input{width:20px;height:20px;accent-color:var(--ink)}
+.hpick{display:flex;gap:10px;flex-wrap:wrap}.hpick button{width:40px;height:40px;border-radius:50%;border:0;background:var(--c)}
+.hpick button.on{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--c)}
+.xwhat{display:flex;gap:6px;flex-wrap:wrap}.xwhat button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.xwhat button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}.xwhat .all{border-style:dashed}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .catpick{display:flex;gap:6px;flex-wrap:wrap}
 .catpick button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);display:flex;align-items:center;gap:6px;font-size:14px}
@@ -216,15 +266,16 @@ details summary{font-size:13px;color:var(--mute);padding:14px 0;min-height:44px;
 .cn i{width:12px;height:12px;border-radius:50%;background:var(--c)}
 </style>
 <div class="ov" id="ovf" hidden><form class="sh" id="form" autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="fh">
-  <h2 id="fh">タスクを追加</h2>
-  <label>やること<input id="ft" required maxlength="120" placeholder="例：見積もりを送る"></label>
-  <div class="hist" id="hwrap" hidden><div class="hl"><span>以前の予定から選ぶ</span><span class="hn">選ぶと内容が入ります。そのあと自由に直せます</span></div><div class="hchips" id="hchips"></div></div>
+  <h2 id="fh">予定を追加</h2>
+  <div class="kindsw" id="fkind"><button type="button" data-k="event">予定</button><button type="button" data-k="todo">やること</button></div>
+  <label><span id="ftl">予定</span><input id="ft" required maxlength="120" placeholder="例：歯医者"></label>
+  <div class="hist" id="hwrap" hidden><div class="hl"><span>以前入れたものから選ぶ</span><span class="hn">選ぶと内容が入ります。そのあと自由に直せます</span></div><div class="hchips" id="hchips"></div></div>
   <div><div style="font-size:12.5px;font-weight:500;color:var(--mute);margin-bottom:4px">カテゴリ</div><div class="catpick" id="fcat"></div></div>
   <div class="two">
-    <label>期限<input type="date" id="fd" required></label>
+    <label>日付<input type="date" id="fd" required></label>
     <label>優先度<select id="fp"><option value="2">高</option><option value="1" selected>中</option><option value="0">低</option></select></label>
   </div>
-  <div><div style="font-size:12.5px;font-weight:500;color:var(--mute);margin-bottom:4px">時間（任意）</div>
+  <div id="ftw"><div style="font-size:12.5px;font-weight:500;color:var(--mute);margin-bottom:4px">時間（任意）</div>
   <div class="tm"><input type="time" id="ftm" step="300" aria-label="開始時間"><span class="sep">〜</span><input type="time" id="fte" step="300" aria-label="終了時間"><button type="button" id="ftmc" aria-label="時間を消す">×</button></div></div>
   <label>メモ（任意）<textarea id="fn" maxlength="500"></textarea></label>
   <div class="acts"><button class="btn danger sp" type="button" id="fdel" hidden>削除</button><button class="btn" type="button" data-close>キャンセル</button><button class="btn primary" type="submit" id="fs">追加する</button></div>
@@ -233,6 +284,7 @@ details summary{font-size:13px;color:var(--mute);padding:14px 0;min-height:44px;
 <div class="ov" id="ovi" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="ih">
   <h2 id="ih">スケジュールをまとめて取り込む</h2>
   <div id="st1" style="display:grid;gap:12px">
+    <div><div class="lb">取り込む種類</div><div class="kindsw" id="ikind"><button type="button" data-k="event" class="on">予定として</button><button type="button" data-k="todo">やることとして</button></div></div>
     <p>メモやメールの予定をそのまま貼り付けてください。1行を1つのタスクとして、日付と内容を読み取ります。</p>
     <textarea id="paste" style="min-height:160px" placeholder="ここに貼り付け"></textarea>
     <div><div style="font-size:12.5px;font-weight:500;color:var(--mute);margin-bottom:4px">取り込み先のカテゴリ</div><div class="catpick" id="icat"></div></div>
@@ -268,23 +320,26 @@ NotionのZIP・CSVファイルも「ファイルから読み込む」でOK
 </div></div>
 <div class="ov" id="ovp" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="ph">
   <h2 id="ph">学習計画を作る</h2>
-  <p>試験日とテキストの範囲から、毎日やることと大まかな目標を自動で割り振ります。作ったあと、確認画面で1つずつ直せます。</p>
+  <p>試験日と教材の範囲から、毎日やることと大まかな目標を自動で割り振ります。作ったあと、確認画面で1つずつ直せます。</p>
   <label>資格・試験の名前<input id="pn" maxlength="30" placeholder="例：簿記2級"></label>
   <div><div class="lb">カテゴリ</div><div class="catpick" id="pcat"></div></div>
   <div class="two"><label>勉強を始める日<input type="date" id="pst"></label><label>試験日<input type="date" id="pex"></label></div>
   <div><div class="lb">勉強する曜日</div><div class="days" id="pdays"></div></div>
   <div><div class="lb">勉強する時間（任意）</div><div class="tm"><input type="time" id="ptm" step="300" aria-label="開始時間"><span class="sep">〜</span><input type="time" id="pte" step="300" aria-label="終了時間"></div></div>
-  <div class="sec"><h3>テキストの範囲</h3>
-    <label class="btn" style="display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink)">目次の画像から章を読み取る<input type="file" id="ptoc" accept="image/*" multiple hidden></label>
+  <div class="sec"><h3>教材と範囲</h3>
+    <label>教材の名前<input id="pmat" maxlength="20" value="テキスト" placeholder="例：テキスト、講義動画、問題集"></label>
+    <div><div class="lb">範囲の数え方</div><div class="xwhat" id="punit"></div></div>
+    <label id="pucw" hidden>数え方（自由に入力。例：レッスン → レッスン1、レッスン2…）<input id="pucustom" maxlength="8" placeholder="例：レッスン"></label>
+    <label class="btn" id="ptocw" style="display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink)">目次の画像から章を読み取る<input type="file" id="ptoc" accept="image/*" multiple hidden></label>
     <div class="ocr" id="pocr" hidden><div class="bar"><i id="pocrbar"></i></div><span id="pocrmsg"></span></div>
     <div id="chs" class="chs"></div>
     <div class="acts"><button class="btn" type="button" id="chadd">＋ 章を追加</button></div>
-    <div class="two"><label>最初のページ<input type="number" id="pp0" min="1" inputmode="numeric" placeholder="1"></label><label>最後のページ<input type="number" id="pp1" min="1" inputmode="numeric" placeholder="例：320"></label></div>
+    <div class="two"><label><span id="pp0l">最初のページ</span><input type="number" id="pp0" min="1" inputmode="numeric" placeholder="1"></label><label><span id="pp1l">最後のページ</span><input type="number" id="pp1" min="1" inputmode="numeric" placeholder="例：320"></label></div>
   </div>
   <div class="sec"><h3>過去問・問題集</h3><label>解く回数（0にすると過去問の予定は作りません）<input type="number" id="ppast" min="0" max="50" value="3" inputmode="numeric"></label></div>
   <div class="sec"><h3>大まかな目標</h3>
     <p>試験日までの期間から自動で決めています。日付を変えると、毎日の量も変わります。</p>
-    <div class="two"><label>テキストを読み終える日<input type="date" id="pg1"></label><label id="pg2w">過去問を終える日<input type="date" id="pg2"></label></div>
+    <div class="two"><label><span id="pg1l">テキストを読み終える日</span><input type="date" id="pg1"></label><label id="pg2w">過去問を終える日<input type="date" id="pg2"></label></div>
     <div class="psum" id="psum"></div>
   </div>
   <div class="perr" id="perr" hidden></div>
@@ -292,14 +347,22 @@ NotionのZIP・CSVファイルも「ファイルから読み込む」でOK
 </div></div>
 <div class="ov" id="ovx" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="xh">
   <h2 id="xh">Excelで書き出す（印刷用）</h2>
-  <p>月ごとのカレンダーをExcelファイルにします。1か月がA5縦1枚に収まる設定です。予定の件名は省略せずに出し、予定の下には書き込み用の点線が入ります。</p>
+  <p>月ごとにExcelファイルにします。どのページも1か月がA5縦1枚に収まる設定です。予定・やること・学習計画はカレンダーに（やることは□付き）、習慣は「日付×習慣」のチェック表になります。</p>
   <div class="two"><label>最初の月<input type="month" id="xm"></label>
     <label>月数<select id="xn"><option value="1">1か月</option><option value="2">2か月</option><option value="3">3か月</option><option value="6">6か月</option><option value="12">12か月</option></select></label></div>
-  <div><div class="lb">入れる予定</div><div class="catpick" id="xcat"></div></div>
-  <label class="chk"><input type="checkbox" id="xdone"> 完了したタスクも入れる（取り消し線で表示）</label>
+  <div><div class="lb">入れる内容</div><div class="xwhat" id="xwhat"></div></div>
+  <div id="xcatw"><div class="lb">予定・やること・学習計画のカテゴリ</div><div class="catpick" id="xcat"></div></div>
+  <label class="chk" id="xdonew"><input type="checkbox" id="xdone"> 完了したタスクも入れる（取り消し線で表示）</label>
   <div class="ocr" id="xst" hidden><span id="xmsg"></span></div>
   <div class="acts"><span class="sp"></span><button class="btn" type="button" data-close>キャンセル</button><button class="btn primary" type="button" id="xgo">書き出す</button></div>
 </div></div>
+<div class="ov" id="ovh" hidden><form class="sh" id="hform" autocomplete="off" role="dialog" aria-modal="true" aria-labelledby="hh">
+  <h2 id="hh">習慣を追加</h2>
+  <label>習慣の名前<input id="hname" required maxlength="30" placeholder="例：読書30分"></label>
+  <div><div class="lb">色</div><div class="hpick" id="hcol"></div></div>
+  <div id="hordw"><div class="lb">並び順</div><div class="acts"><button class="btn" type="button" id="hup">↑ 上へ</button><button class="btn" type="button" id="hdown">↓ 下へ</button></div></div>
+  <div class="acts"><button class="btn danger sp" type="button" id="hdel" hidden>削除</button><button class="btn" type="button" data-close>キャンセル</button><button class="btn primary" type="submit" id="hsave">追加する</button></div>
+</form></div>
 <div class="ov" id="ovs" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="sh">
   <h2 id="sh">設定</h2>
   <div class="sec" style="border:0;padding:0"><h3>カテゴリの名前</h3><div id="cnames" style="display:grid;gap:8px"></div></div>
@@ -313,6 +376,7 @@ NotionのZIP・CSVファイルも「ファイルから読み込む」でOK
     <textarea id="rtext" placeholder="または、コピーしたバックアップをここに貼り付け"></textarea>
     <div class="acts"><span class="sp" style="font-size:12px;color:var(--mute)">今あるタスクは消えません</span><button class="btn" type="button" id="rdo">貼り付けた内容で戻す</button></div>
   </div>
+  <div class="sec"><h3>やることの繰り越し</h3><label class="chk"><input type="checkbox" id="carry"> 終わらなかったやることを、次の日に自動で今日へ移す</label><p>オフのときは、今日の画面の「終わっていないやること」から「今日へ」「全部今日へ移す」で移せます。</p></div>
   <div class="sec"><h3>カレンダーの表示</h3><div class="vmode" id="vmode"><button type="button" data-v="0">予定の名前を表示</button><button type="button" data-v="1">点だけで表示</button></div></div>
   <div class="sec"><h3>学習計画</h3><div id="plans" style="display:grid;gap:8px"></div></div>
   <div class="sec"><h3>完了したタスク</h3><div class="acts"><button class="btn danger" type="button" id="cdone">完了済みをすべて削除</button></div></div>
@@ -329,7 +393,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const todayS=()=>ymd(new Date());
 const diff=s=>Math.round((pd(s)-pd(todayS()))/864e5);
 const nowHM=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())};
-const isLate=t=>!t.done&&(diff(t.due)<0||(diff(t.due)===0&&(t.end||t.time)&&(t.end||t.time)<=nowHM()));
+const isLate=t=>t.kind==='todo'&&!t.done&&diff(t.due)<0;
 const tlabel=t=>t.time?t.time+(t.end?'〜'+t.end:''):'';
 const byDue=(a,b)=>a.due.localeCompare(b.due)||(a.time||'99').localeCompare(b.time||'99');
 const PRI=['低','中','高'],WD='日月火水木金土';
@@ -344,29 +408,30 @@ cats=cats.map((c,i)=>({id:DEFC[i].id,name:String(c&&c.name||DEFC[i].name).slice(
 const ci=id=>Math.max(0,cats.findIndex(c=>c.id===id));
 const cname=id=>cats[ci(id)].name;
 const isT=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(s||'');
-function norm(t){return{id:String(t.id),title:String(t.title).slice(0,120),due:t.due,time:isT(t.time)?t.time:'',end:isT(t.time)&&isT(t.end)&&t.end>t.time?t.end:'',pri:[0,1,2].includes(+t.pri)?+t.pri:1,note:String(t.note||'').slice(0,500),done:!!t.done,cat:cats.some(c=>c.id===t.cat)?t.cat:'p',plan:String(t.plan||'').slice(0,30),created:+t.created||Date.now()}}
+function norm(t){return{id:String(t.id),title:String(t.title).slice(0,120),due:t.due,time:isT(t.time)?t.time:'',end:isT(t.time)&&isT(t.end)&&t.end>t.time?t.end:'',pri:[0,1,2].includes(+t.pri)?+t.pri:1,note:String(t.note||'').slice(0,500),done:!!t.done,cat:cats.some(c=>c.id===t.cat)?t.cat:'p',kind:t.kind==='todo'?'todo':'event',from:isD(t.from)&&t.from!==t.due?t.from:'',plan:String(t.plan||'').slice(0,30),created:+t.created||Date.now()}}
 let tasks=(LS.get(K.t,[])||[]).filter(t=>t&&t.id&&t.title&&isD(t.due)).map(norm);
 let ui=LS.get(K.u,{})||{};
 const KH='tc-hist-v1';
 let hist=LS.get(KH,null);
 function remember(t,save=true){const k=String(t.title||'').trim();if(!k)return;let h=hist.find(x=>x.title===k);
-  if(!h){h={title:k,count:0};hist.push(h)}Object.assign(h,{cat:t.cat,time:t.time||'',end:t.end||'',pri:t.pri,note:t.note||'',last:Date.now()});h.count++;
+  if(!h){h={title:k,count:0};hist.push(h)}Object.assign(h,{kind:t.kind||'event',cat:t.cat,time:t.time||'',end:t.end||'',pri:t.pri,note:t.note||'',last:Date.now()});h.count++;
   hist.sort((a,b)=>b.last-a.last);if(hist.length>150)hist.length=150;if(save)LS.set(KH,hist)}
 if(!Array.isArray(hist)){hist=[];for(const t of tasks.slice().sort((a,b)=>a.created-b.created))remember(t,false);LS.set(KH,hist)}
 hist=hist.filter(h=>h&&h.title);
 let cur=ui.cat==='all'||cats.some(c=>c.id===ui.cat)?ui.cat:'all';
 let lastCat=cats.some(c=>c.id===ui.last)?ui.last:'p';
-let dotmode=!!ui.dots;document.body.classList.toggle('dotmode',dotmode);
+let dotmode=!!ui.dots;let vmode=['all','task','plan','habit'].includes(ui.view)?ui.view:'all';document.body.classList.toggle('dotmode',dotmode);
 let view=new Date();view.setDate(1);
 let sel=null,query='',editId=null,fcat='p',icat='p',undoFn=null,toastT=null;
 
 function persist(){const ok=LS.set(K.t,tasks);$('warn').hidden=ok}
-function saveUi(){LS.set(K.u,{cat:cur,last:lastCat,dots:dotmode})}
+function saveUi(){LS.set(K.u,{cat:cur,last:lastCat,dots:dotmode,view:vmode,kind:typeof lastKind==='string'?lastKind:'event',carry:typeof carry==='boolean'?carry:false})}
 const nid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const visible=()=>tasks.filter(t=>cur==='all'||t.cat===cur);
+const viewOk=t=>vmode==='all'||(vmode==='task'?!t.plan:vmode==='plan'?!!t.plan:false);
+const visible=()=>tasks.filter(t=>(cur==='all'||t.cat===cur)&&viewOk(t));
 
 function renderTabs(){
-  const open=c=>tasks.filter(t=>!t.done&&(c==='all'||t.cat===c)).length;
+  const open=c=>tasks.filter(t=>!t.done&&(c==='all'||t.cat===c)&&viewOk(t)&&(t.due===todayS()||isLate(t))).length;
   $('tabs').innerHTML=`<button class="tab${cur==='all'?' on':''}" data-cat="all"><span class="all">${cats.map((c,i)=>`<i class="c${i}"></i>`).join('')}</span>全部<span class="n num">${open('all')}</span></button>`+
     cats.map((c,i)=>`<button class="tab c${i}${cur===c.id?' on':''}" data-cat="${c.id}"><span class="dot"></span>${esc(c.name)}<span class="n num">${open(c.id)}</span></button>`).join('')+
     `<button class="tab edit" id="ednames" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>名前を編集</button>`;
@@ -379,38 +444,64 @@ function renderCal(){
   for(let i=0;i<42;i++){
     const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),s=ymd(d);
     if(i===35&&d.getMonth()!==m)break;
-    const L=(by[s]||[]).sort((a,b)=>a.done-b.done||(a.time||'99').localeCompare(b.time||'99')||b.pri-a.pri||ci(a.cat)-ci(b.cat));
+    const L=(by[s]||[]).sort((a,b)=>a.done-b.done||(a.kind==='todo')-(b.kind==='todo')||(a.time||'99').localeCompare(b.time||'99')||b.pri-a.pri||ci(a.cat)-ci(b.cat));
     const cls=['cell'];if(d.getMonth()!==m)cls.push('out');if(s===ts)cls.push('today');if(s===sel)cls.push('sel');if(d.getDay()===0)cls.push('sun');if(d.getDay()===6)cls.push('sat');
     const late=isLate;
-    h+=`<button class="${cls.join(' ')}" data-d="${s}" aria-label="${d.getMonth()+1}月${d.getDate()}日 タスク${L.filter(t=>!t.done).length}件"><span class="d num">${d.getDate()}</span>`+
-      `<span class="dots">${L.slice(0,4).map(t=>`<i class="c${ci(t.cat)}${t.done?' done':''}${late(t)?' late':''}"></i>`).join('')}${L.length>4?'<span class="more">+</span>':''}</span>`+
-      `<span class="chips">${L.slice(0,3).map(t=>`<span class="chip c${ci(t.cat)}${t.done?' done':''}${late(t)?' late':''}">${t.time?`<span class="ct">${t.time} </span>`:''}${esc(t.title)}</span>`).join('')}${L.length>3?`<span class="more">+${L.length-3}</span>`:''}</span></button>`;
+    const showH=(vmode==='habit'||vmode==='all')&&habits.length&&d.getMonth()===m&&s<=ts,nOn=showH?habits.filter(x=>isOn(x.id,s)).length:0;
+    if(showH&&nOn===habits.length)cls.push('allok');
+    h+=`<button class="${cls.join(' ')}" data-d="${s}" aria-label="${d.getMonth()+1}月${d.getDate()}日 予定・やること${L.filter(t=>!t.done).length}件${showH?`・習慣${nOn}/${habits.length}`:''}"><span class="d num">${d.getDate()}</span>`+
+      `<span class="dots">${L.slice(0,4).map(t=>`<i class="c${ci(t.cat)}${t.kind==='todo'?' todo':''}${t.done?' done':''}${late(t)?' late':''}"></i>`).join('')}${L.length>4?'<span class="more">+</span>':''}</span>`+
+      `<span class="chips">${L.slice(0,3).map(t=>`<span class="chip c${ci(t.cat)}${t.kind==='todo'?' todo':''}${t.done?' done':''}${late(t)?' late':''}">${t.time?`<span class="ct">${t.time} </span>`:''}${esc(t.plan&&t.title.startsWith(t.plan+' ')?t.title.slice(t.plan.length+1):t.title)}</span>`).join('')}${L.length>3?`<span class="more">+${L.length-3}</span>`:''}</span>${showH?`<span class="hdots">${habits.map(x=>`<i class="h${x.col}${isOn(x.id,s)?' on':''}"></i>`).join('')}</span>`:''}</button>`;
   }
   $('grid').innerHTML=h;
 }
 function dueLabel(t){const n=diff(t.due),d=pd(t.due),b=`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})${t.time?' '+tlabel(t):''}`;
   if(t.done)return[b,''];if(n<0)return[`${b}・${-n}日超過`,'late'];if(n===0)return[t.time?(isLate(t)?`${b}・時間を過ぎています`:`${b}・今日`):`${b}・今日まで`,'late'];if(n===1)return[`${b}・明日まで`,''];return[`${b}・あと${n}日`,'']}
-function item(t){const[dl,dc]=dueLabel(t),i=ci(t.cat);
-  return `<div class="task c${i}${t.done?' done':''}"><input class="ck" type="checkbox" data-done="${esc(t.id)}" ${t.done?'checked':''} aria-label="完了にする">
-  <button class="body" data-edit="${esc(t.id)}"><b>${esc(t.title)}</b><span class="meta"><span class="due ${dc}">${dl}</span>${cur==='all'?`<span class="tag c${i}">${esc(cats[i].name)}</span>`:''}${t.pri===2?'<span class="hi">優先度 高</span>':''}</span>${t.note?`<span class="note">${esc(t.note)}</span>`:''}</button></div>`}
+const md=s=>{const d=pd(s);return`${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`};
+function item(t,mode){const i=ci(t.cat),todo=t.kind==='todo',bits=[];
+  if(mode==='search'||mode==='left')bits.push(`<span class="due${mode==='left'?' late':''}">${md(t.due)}${t.time?' '+tlabel(t):''}${mode==='left'?`・${-diff(t.due)}日前`:''}</span>`);
+  else if(t.time)bits.push(`<span class="due">${tlabel(t)}</span>`);
+  if(todo&&t.from&&mode!=='left')bits.push(`<span class="from">${md(t.from)}から移動</span>`);
+  if(cur==='all')bits.push(`<span class="tag c${i}">${esc(cats[i].name)}</span>`);
+  if(t.pri===2)bits.push('<span class="hi">優先度 高</span>');
+  if(mode==='search')bits.push(`<span>${todo?'やること':t.plan?'学習計画':'予定'}</span>`);
+  const mv=todo&&!t.done?(mode==='left'?`<button type="button" class="mv" data-totoday="${esc(t.id)}">今日へ</button>`:`<button type="button" class="mv" data-next="${esc(t.id)}">次の日へ</button>`):'';
+  return `<div class="task c${i}${todo?' todo':''}${t.done?' done':''}"><input class="ck" type="checkbox" data-done="${esc(t.id)}" ${t.done?'checked':''} aria-label="完了にする">
+  <button class="body" data-edit="${esc(t.id)}"><b>${esc(t.title)}</b>${bits.length?`<span class="meta">${bits.join('')}</span>`:''}${t.note?`<span class="note">${esc(t.note)}</span>`:''}</button>${mv}</div>`}
 function renderList(){
-  $('lt').textContent=cur==='all'?'やること（全部）':'やること（'+cname(cur)+'）';
-  const q=query.trim().toLowerCase();
-  const L=visible().filter(t=>(!sel||t.due===sel)&&(!q||(t.title+' '+t.note).toLowerCase().includes(q))).sort((a,b)=>byDue(a,b)||b.pri-a.pri||a.created-b.created);
-  const f=$('filter');
-  if(sel){const d=pd(sel);f.hidden=false;f.innerHTML=`<span>${d.getMonth()+1}月${d.getDate()}日(${WD[d.getDay()]})のタスク</span><button id="clr">すべて表示</button>`}else f.hidden=true;
-  if(!tasks.length){$('groups').innerHTML=`<div class="empty">まだタスクがありません。右下の＋から追加してください。<br><button class="btn" id="sample">例のタスクを入れてみる</button></div>`;return}
-  const open=L.filter(t=>!t.done),done=L.filter(t=>t.done);
-  const G=[['期限切れ','late',isLate],['今日まで','',t=>diff(t.due)===0&&!isLate(t)],['7日以内','',t=>diff(t.due)>0&&diff(t.due)<=7],['それ以降','',t=>diff(t.due)>7]];
+  const ts=todayS(),d=sel||ts,dd=pd(d),isT=d===ts,scope=cur==='all'?'':'（'+cname(cur)+'）',evName=vmode==='plan'?'学習計画':'予定';
+  $('lt').textContent=(isT?`今日 ${dd.getMonth()+1}/${dd.getDate()}(${WD[dd.getDay()]})`:md(d))+scope;
+  $('dtoday').hidden=isT;$('filter').hidden=true;
+  const q=query.trim().toLowerCase(),V=visible();
+  if(q){const L=V.filter(t=>(t.title+' '+t.note).toLowerCase().includes(q)).sort((a,b)=>byDue(a,b));
+    $('groups').innerHTML=`<div class="sech">「${esc(query.trim())}」の検索結果<span class="num">${L.length}</span></div>`+(L.length?L.map(t=>item(t,'search')).join(''):'<div class="none">見つかりませんでした。</div>');return}
+  if(vmode==='plan'&&!tasks.some(t=>t.plan)){$('groups').innerHTML='<div class="empty">学習計画はまだありません。下の「＋ 学習計画を作る」から作れます。</div>';return}
+  if(!tasks.length){$('groups').innerHTML=`<div class="empty">まだ何も入っていません。右下の＋から予定ややることを追加してください。<br><button class="btn" id="sample">例を入れてみる</button></div>`;return}
+  const ev=V.filter(t=>t.kind!=='todo'&&t.due===d).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||b.pri-a.pri||a.created-b.created);
+  const td=V.filter(t=>t.kind==='todo'&&t.due===d).sort((a,b)=>a.done-b.done||b.pri-a.pri||a.created-b.created);
+  const left=isT&&vmode!=='plan'?V.filter(isLate).sort((a,b)=>byDue(a,b)):[];
   let h='';
-  for(const[n,c,fn]of G){const g=open.filter(fn);if(g.length)h+=`<div class="grp ${c}"><h3>${n}<span class="num">${g.length}</span></h3>${g.map(item).join('')}</div>`}
-  if(!open.length)h+=`<div class="empty">${q?'該当するタスクはありません。':sel?'この日のタスクはありません。＋で追加できます。':'未完了のタスクはありません。'}</div>`;
-  if(done.length)h+=`<details><summary>完了済み ${done.length}件</summary>${done.map(item).join('')}</details>`;
-  $('groups').innerHTML=h;
-}
-function renderStats(){const o=visible().filter(t=>!t.done);
+  if(left.length)h+=`<div class="sech late">終わっていないやること<span class="num">${left.length}</span><button type="button" id="allin">全部今日へ移す</button></div>${left.map(t=>item(t,'left')).join('')}`;
+  h+=`<div class="sech">${evName}<span class="num">${ev.length}</span></div>`+(ev.length?ev.map(t=>item(t,'day')).join(''):`<div class="none">${isT?'今日':'この日'}の${evName}はありません。</div>`);
+  if(vmode!=='plan'){
+    h+=`<div class="sech">やること<span class="num">${td.filter(t=>t.done).length}/${td.length}</span></div>`+(td.length?td.map(t=>item(t,'day')).join(''):`<div class="none">${isT?'今日':'この日'}のやることはまだありません。</div>`)+
+      `<form class="qadd" id="qadd"><input id="qt" maxlength="120" placeholder="やることを入力して追加" aria-label="やることを入力" enterkeyhint="done"><button class="btn primary" type="submit">追加</button></form>`+
+      `<button type="button" class="addl" id="adde">＋ 予定を追加（時間やメモもつけられます）</button>`}
+  $('groups').innerHTML=h}
+function moveTodo(t,to){if(!t.from)t.from=t.due;t.due=to;if(t.from===t.due)t.from=''}
+let carry=!!ui.carry;
+function autoCarry(){if(!carry)return;const ts=todayS();let n=0;for(const t of tasks)if(t.kind==='todo'&&!t.done&&t.due<ts){moveTodo(t,ts);n++}
+  if(n){persist();setTimeout(()=>toast(`終わっていないやること${n}件を今日へ移しました`,null),300)}}
+function renderStats(){
+  if(vmode==='habit'){const ts=todayS(),y=view.getFullYear(),m=view.getMonth(),last=new Date(y,m+1,0).getDate();let days=0;
+    for(let i=1;i<=last;i++){if(ymd(new Date(y,m,i))<=ts)days++}
+    const tot=habits.reduce((a,h)=>a+monthCount(h.id,y,m),0),rate=days&&habits.length?Math.round(tot/(days*habits.length)*100):0;
+    $('stats').innerHTML=`<span>今日<b class="num">${habits.filter(h=>isOn(h.id,ts)).length}/${habits.length}</b></span><span>${m+1}月の達成率<b class="num">${rate}%</b></span>`;return}
+  const ts=todayS(),V=visible(),ev=V.filter(t=>t.kind!=='todo'&&t.due===ts),td=V.filter(t=>t.kind==='todo'&&t.due===ts),left=V.filter(isLate);
+  $('stats').innerHTML=`<span>今日の${vmode==='plan'?'学習計画':'予定'}<b class="num">${ev.length}</b></span>${vmode==='plan'?'':`<span>やること<b class="num">${td.filter(t=>t.done).length}/${td.length}</b></span>`}${left.length&&vmode!=='plan'?`<span class="over">終わっていない<b class="num">${left.length}</b></span>`:''}`;return;
+  const o=visible().filter(t=>!t.done);
   $('stats').innerHTML=`<span class="over">期限切れ<b class="num">${o.filter(isLate).length}</b></span><span>今日まで<b class="num">${o.filter(t=>diff(t.due)===0&&!isLate(t)).length}</b></span><span>7日以内<b class="num">${o.filter(t=>diff(t.due)>0&&diff(t.due)<=7).length}</b></span>`}
-function render(){renderTabs();renderCal();renderList();renderStats()}
+function render(){renderViews();renderTabs();renderCal();if(vmode==='habit')renderHab();else renderList();renderStats()}
 
 /* シート */
 let openOv=null;
@@ -420,35 +511,39 @@ document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openOv)closeSheet()});
 const pickHtml=(on)=>cats.map((c,i)=>`<button type="button" class="c${i}${on===c.id?' on':''}" data-c="${c.id}">${esc(c.name)}</button>`).join('');
 
-function openForm(t,date){
-  editId=t?t.id:null;
-  $('fh').textContent=t?'タスクを編集':'タスクを追加';$('fs').textContent=t?'保存する':'追加する';$('fdel').hidden=!t;
+let fkind='event',lastKind=ui.kind==='todo'?'todo':'event';
+function setKind(k){fkind=k;$('fkind').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$('ftw').hidden=k==='todo';
+  const w=k==='todo'?'やること':'予定';$('ftl').textContent=w;$('ft').placeholder=k==='todo'?'例：見積もりを送る':'例：歯医者';$('fh').textContent=w+(editId?'を編集':'を追加')}
+$('fkind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)setKind(b.dataset.k)});
+function openForm(t,date,kind){
+  editId=t?t.id:null;$('fs').textContent=t?'保存する':'追加する';$('fdel').hidden=!t;
   $('ft').value=t?t.title:'';$('fd').value=t?t.due:(date||sel||todayS());$('fp').value=t?t.pri:1;$('ftm').value=t?t.time:'';$('fte').value=t?t.end:'';$('fn').value=t?t.note:'';
   fcat=t?t.cat:(cur!=='all'?cur:lastCat);$('fcat').innerHTML=pickHtml(fcat);
+  setKind(t?t.kind:(kind||lastKind));
   $('hwrap').hidden=!!t;if(!t)renderHist();
   openSheet('ovf');if(!t)setTimeout(()=>$('ft').focus(),60);
 }
 function renderHist(){const q=$('ft').value.trim().toLowerCase();
   const L=hist.filter(h=>!q||h.title.toLowerCase().includes(q)).slice(0,20);
   $('hwrap').hidden=editId!==null||!hist.length||(!L.length&&!!q);
-  $('hchips').innerHTML=L.map(h=>`<span class="hc c${ci(h.cat)}"><button type="button" class="use" data-h="${esc(h.title)}"><b>${esc(h.title)}</b><small>${esc(cname(h.cat))}${h.time?'・'+h.time+(h.end?'〜'+h.end:''):''}</small></button><button type="button" class="rm" data-hx="${esc(h.title)}" aria-label="候補から消す">×</button></span>`).join('')}
+  $('hchips').innerHTML=L.map(h=>`<span class="hc c${ci(h.cat)}"><button type="button" class="use" data-h="${esc(h.title)}"><b>${esc(h.title)}</b><small>${h.kind==='todo'?'やること・':''}${esc(cname(h.cat))}${h.time?'・'+h.time+(h.end?'〜'+h.end:''):''}</small></button><button type="button" class="rm" data-hx="${esc(h.title)}" aria-label="候補から消す">×</button></span>`).join('')}
 $('ft').addEventListener('input',()=>{if(editId===null)renderHist()});
 $('hchips').addEventListener('click',e=>{const u=e.target.closest('[data-h]'),x=e.target.closest('[data-hx]');
   if(x){const old=hist.slice();hist=hist.filter(h=>h.title!==x.dataset.hx);LS.set(KH,hist);renderHist();toast('候補から消しました',()=>{hist=old;LS.set(KH,hist);renderHist()});return}
   if(!u)return;const h=hist.find(v=>v.title===u.dataset.h);if(!h)return;
   $('ft').value=h.title;fcat=cats.some(c=>c.id===h.cat)?h.cat:fcat;$('fcat').innerHTML=pickHtml(fcat);
-  $('ftm').value=h.time||'';$('fte').value=h.end||'';$('fp').value=[0,1,2].includes(h.pri)?h.pri:1;$('fn').value=h.note||'';
+  setKind(h.kind==='todo'?'todo':'event');$('ftm').value=h.time||'';$('fte').value=h.end||'';$('fp').value=[0,1,2].includes(h.pri)?h.pri:1;$('fn').value=h.note||'';
   renderHist();const c=$('hchips').querySelector('.hc');if(c){c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),600)}
 });
 $('fcat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;fcat=b.dataset.c;$('fcat').innerHTML=pickHtml(fcat)});
 $('form').addEventListener('submit',e=>{e.preventDefault();
   const title=$('ft').value.trim(),due=$('fd').value;if(!title||!isD(due))return;
   const old=editId&&tasks.find(x=>x.id===editId);
-  const t=norm({id:old?old.id:nid(),plan:old?old.plan:'',title,due,time:$('ftm').value,end:$('fte').value,pri:+$('fp').value,note:$('fn').value.trim(),done:old?old.done:false,cat:fcat,created:old?old.created:Date.now()});
+  const t=norm({id:old?old.id:nid(),plan:old?old.plan:'',kind:fkind,from:old?old.from:'',title,due,time:fkind==='todo'?'':$('ftm').value,end:fkind==='todo'?'':$('fte').value,pri:+$('fp').value,note:$('fn').value.trim(),done:old?old.done:false,cat:fcat,created:old?old.created:Date.now()});
   if(old)tasks[tasks.indexOf(old)]=t;else tasks.push(t);
-  lastCat=fcat;remember(t);saveUi();persist();closeSheet();
+  lastCat=fcat;if(!old)lastKind=fkind;remember(t);saveUi();persist();closeSheet();
   if(!old){const d=pd(due);if(d.getMonth()!==view.getMonth()||d.getFullYear()!==view.getFullYear())view=new Date(d.getFullYear(),d.getMonth(),1)}
-  render();if(!old)toast('追加しました',null)});
+  render();if(!old)toast(fkind==='todo'?'やることを追加しました':'予定を追加しました',null)});
 $('ftmc').addEventListener('click',()=>{$('ftm').value='';$('fte').value=''});
 $('fdel').addEventListener('click',()=>{const t=tasks.find(x=>x.id===editId);if(!t)return;tasks=tasks.filter(x=>x!==t);persist();closeSheet();render();
   toast('「'+t.title.slice(0,14)+'」を削除しました',()=>{tasks.push(t);persist();render()})});
@@ -460,12 +555,23 @@ $('tabs').addEventListener('click',e=>{if(e.target.closest('#ednames')){openName
 $('grid').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;const d=c.dataset.d;sel=sel===d?null:d;
   const dt=pd(d);if(dt.getMonth()!==view.getMonth())view=new Date(dt.getFullYear(),dt.getMonth(),1);render()});
 $('groups').addEventListener('change',e=>{const id=e.target.dataset.done;if(!id)return;const t=tasks.find(x=>x.id===id);if(!t)return;t.done=e.target.checked;persist();setTimeout(render,180)});
+document.addEventListener('submit',e=>{if(e.target.id!=='qadd')return;e.preventDefault();const v=$('qt').value.trim();if(!v)return;
+  const t=norm({id:nid(),kind:'todo',title:v,due:sel||todayS(),pri:1,note:'',done:false,cat:cur!=='all'?cur:lastCat,created:Date.now()});tasks.push(t);remember(t);persist();render();const q=$('qt');if(q)q.focus()});
+const goDay=n=>{const d=addD(sel||todayS(),n);sel=d===todayS()?null:d;const dt=pd(d);view=new Date(dt.getFullYear(),dt.getMonth(),1);render()};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.next||b.dataset.totoday){const t=tasks.find(x=>x.id===(b.dataset.next||b.dataset.totoday));if(!t)return;const prev={due:t.due,from:t.from};
+    moveTodo(t,b.dataset.next?addD(t.due,1):todayS());persist();render();toast(`「${t.title.slice(0,10)}」を${md(t.due)}へ移しました`,()=>{t.due=prev.due;t.from=prev.from;persist();render()});return}
+  if(b.id==='allin'){const L=visible().filter(isLate),prev=L.map(t=>({t,due:t.due,from:t.from}));L.forEach(t=>moveTodo(t,todayS()));persist();render();
+    toast(`${L.length}件を今日へ移しました`,()=>{prev.forEach(x=>{x.t.due=x.due;x.t.from=x.from});persist();render()});return}
+  if(b.id==='dprev'){goDay(-1);return}if(b.id==='dnext'){goDay(1);return}
+  if(b.id==='dtoday'){sel=null;const n=new Date();view=new Date(n.getFullYear(),n.getMonth(),1);render();return}
+  if(b.id==='adde'){openForm(null,null,'event');return}
   if(b.dataset.edit){const t=tasks.find(x=>x.id===b.dataset.edit);if(t)openForm(t)}
   else if(b.id==='clr'){sel=null;render()}
-  else if(b.id==='sample'){const a=(n,title,cat,pri)=>{const d=new Date();d.setDate(d.getDate()+n);tasks.push(norm({id:nid(),title,due:ymd(d),pri,note:'',done:false,cat,created:Date.now()}))};
-    a(-1,'請求書の確認','w1',1);a(0,'企画書を提出する','w1',2);a(2,'見積もりを送る','w2',1);a(4,'定例の資料づくり','w3',1);a(3,'歯医者の予約','p',0);a(9,'旅行の宿を決める','p',1);persist();render()}});
-$('fab').addEventListener('click',()=>openForm(null));
+  else if(b.id==='sample'){const a=(n,title,cat,pri,kind,time)=>{const d=new Date();d.setDate(d.getDate()+n);tasks.push(norm({id:nid(),kind,title,due:ymd(d),time:time||'',pri,note:'',done:false,cat,created:Date.now()}))};
+    a(0,'定例ミーティング','w1',1,'event','10:00');a(0,'歯医者','p',1,'event','18:30');a(2,'企画会議','w2',1,'event','14:00');a(5,'友だちとランチ','p',1,'event','12:00');
+    a(-1,'請求書の確認','w1',1,'todo');a(0,'企画書を提出する','w1',2,'todo');a(0,'見積もりを送る','w2',1,'todo');a(0,'洗濯物をたたむ','p',0,'todo');a(1,'定例の資料づくり','w3',1,'todo');persist();render()}});
+$('fab').addEventListener('click',()=>vmode==='habit'?openHabForm(null):openForm(null));
 $('q').addEventListener('input',e=>{query=e.target.value;renderList()});
 $('prev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()});
 $('next').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()});
@@ -576,7 +682,8 @@ function parseTable(text,mode){
   if(R.length>1&&!hasDate(R[0])&&R.slice(1).some(hasDate)){roles=R[0].map(roleOf);roles.hasDate=roles.includes('date');
     if(!roles.includes('title')){const i=roles.indexOf('note');if(i>=0)roles[i]='title'}startAt=1}
   return R.slice(startAt).map(r=>({...parseRow(r,roles),line:r.filter(Boolean).join(' ｜ ')}))}
-let rows=[];
+let rows=[],ikind='event';
+$('ikind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;ikind=b.dataset.k;$('ikind').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
 const remember_=t=>{remember(t,false);return t};
 function parseAll(text,defd,dcat){text=text.replace(/﻿/g,'');const mode=detectMode(text);const out=[];
   const push=(p,src,line,table)=>{p.cat=p.cat||dcat;const dup=tasks.some(t=>t.title===p.title&&t.due===p.due&&(t.time||'')===(p.time||''));
@@ -674,19 +781,48 @@ let xlLib=null,xcat='all';
 function loadXL(){return xlLib||(xlLib=new Promise((ok,ng)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';sc.onload=()=>window.ExcelJS?ok(window.ExcelJS):ng();sc.onerror=()=>{xlLib=null;ng()};document.head.appendChild(sc)}))}
 const XC={ink:'FF2F2B2E',mute:'FF857D82',line:'FFE2DAD5',dot:'FFD9D0CA',soft:'FFF2ECEA',bg:'FFF7F4F1',white:'FFFFFFFF',late:'FFB0434F',sat:'FF4F6A8F',cat:['FFA8616D','FF4F6A8F','FF5B7461','FF8A6D3F'],tint:['FFF6EBED','FFEBEFF5','FFECF1ED','FFF4EFE6']};
 const XF='Yu Gothic';
+const XH={col:['FFA8616D','FF4F6A8F','FF5B7461','FF8A6D3F','FF7A5C8A','FF3F7F86'],tint:['FFF6EBED','FFEBEFF5','FFECF1ED','FFF4EFE6','FFF1ECF4','FFE8F2F3']};
+function habitSheet(wb,y,m){
+  const thin=c=>({style:'thin',color:{argb:c}}),n=habits.length,last=new Date(y,m+1,0).getDate(),ts=todayS();
+  const ws=wb.addWorksheet(`${y}年${m+1}月 習慣`,{views:[{showGridLines:false}],
+    pageSetup:{paperSize:11,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,margins:{left:0.3,right:0.3,top:0.35,bottom:0.4,header:0.15,footer:0.2}}});
+  ws.headerFooter.oddFooter=`&L&"${XF}"&8 タスクカレンダー&R&"${XF}"&8 ${y}年${m+1}月 習慣`;
+  const hw=Math.max(7,Math.min(13,Math.floor(66/Math.max(1,n)))),C=n+3;
+  ws.columns=[{width:4.5},{width:4},...habits.map(()=>({width:hw})),{width:Math.max(14,96-8.5-hw*n)}];
+  ws.mergeCells(1,1,1,C);const h=ws.getCell(1,1);
+  h.value={richText:[{text:String(y)+'  ',font:{name:XF,size:12,color:{argb:XC.mute}}},{text:String(m+1),font:{name:XF,size:28,color:{argb:XC.ink}}},{text:' 月　習慣',font:{name:XF,size:13,color:{argb:XC.mute}}}]};
+  h.alignment={vertical:'bottom'};ws.getRow(1).height=40;ws.getRow(2).height=8;
+  const hr=ws.getRow(3);hr.height=36;
+  const head=(c,v,col)=>{const x=hr.getCell(c);x.value=v;x.font={name:XF,size:8.5,bold:true,color:{argb:col||XC.mute}};x.alignment={horizontal:'center',vertical:'middle',wrapText:true};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.soft}};x.border={top:thin(XC.line),bottom:thin(XC.line),left:thin(XC.line),right:thin(XC.line)}};
+  ws.mergeCells(3,1,3,2);head(1,'日付');habits.forEach((hb,i)=>head(3+i,hb.name,XH.col[hb.col]));head(C,'ひとことメモ');
+  for(let d=1;d<=last;d++){const dt=new Date(y,m,d),s=ymd(dt),w=dt.getDay(),row=ws.getRow(3+d);row.height=17;
+    const wk=w===0||w===6,fill={type:'pattern',pattern:'solid',fgColor:{argb:wk?XC.bg:XC.white}},col=w===0?XC.late:w===6?XC.sat:XC.ink;
+    const a=row.getCell(1);a.value=d;a.font={name:XF,size:9.5,bold:true,color:{argb:col}};a.alignment={horizontal:'right',vertical:'middle'};
+    const b=row.getCell(2);b.value=WD[w];b.font={name:XF,size:8,color:{argb:w===0?XC.late:w===6?XC.sat:XC.mute}};b.alignment={horizontal:'center',vertical:'middle'};
+    for(let c=1;c<=C;c++){const x=row.getCell(c);x.fill=fill;x.border={left:c===2?undefined:thin(XC.line),right:c===1?undefined:thin(XC.line),bottom:thin(XC.line)}}
+    habits.forEach((hb,i)=>{const x=row.getCell(3+i);x.alignment={horizontal:'center',vertical:'middle'};
+      if(s<=ts&&isOn(hb.id,s)){x.value='✓';x.font={name:XF,size:11,bold:true,color:{argb:XH.col[hb.col]}};x.fill={type:'pattern',pattern:'solid',fgColor:{argb:XH.tint[hb.col]}}}})}
+  const fr=ws.getRow(4+last);fr.height=20;ws.mergeCells(4+last,1,4+last,2);
+  const f1=fr.getCell(1);f1.value='できた日';f1.font={name:XF,size:8,bold:true,color:{argb:XC.mute}};f1.alignment={horizontal:'center',vertical:'middle'};
+  habits.forEach((hb,i)=>{const x=fr.getCell(3+i);x.value=`${monthCount(hb.id,y,m)} / ${last}`;x.font={name:XF,size:8.5,color:{argb:XH.col[hb.col]}};x.alignment={horizontal:'center',vertical:'middle'}});
+  for(let c=1;c<=C;c++){const x=fr.getCell(c);x.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.soft}};x.border={top:thin(XC.line),bottom:thin(XC.line),left:thin(XC.line),right:thin(XC.line)}}
+  ws.pageSetup.printArea=`A1:${ws.getColumn(C).letter}${4+last}`;
+  const nn=ws.getCell(6+last,1);nn.value=`✓ はアプリで「できた」にした日　・　${todayS().replace(/-/g,'/')} 時点`;nn.font={name:XF,size:8,color:{argb:XC.mute}}}
+
 function xcatHtml(){return `<button type="button" class="${xcat==='all'?'on':''}" data-c="all" style="--c:var(--ink)">全部</button>`+cats.map((c,i)=>`<button type="button" class="c${i}${xcat===c.id?' on':''}" data-c="${c.id}">${esc(c.name)}</button>`).join('')}
 const cw=ch=>/[\x20-\x7e\uff61-\uff9f]/.test(ch)?1:2;
 function fitW(t,max){let w=0,o='';for(const ch of t){const c=cw(ch);if(w+c>max){return o.replace(/\s+$/,'')+'…'}o+=ch;w+=c}return o}
-async function buildXlsx(ym,months,cat,withDone){
+async function buildXlsx(ym,months,cat,withDone,what){
   const X=await loadXL(),wb=new X.Workbook();wb.creator='タスクカレンダー';wb.created=new Date();
-  const src=tasks.filter(t=>(cat==='all'||t.cat===cat)&&(withDone||!t.done));
+  const src=tasks.filter(t=>(cat==='all'||t.cat===cat)&&(withDone||!t.done)&&(t.plan?what.plan:t.kind==='todo'?what.todo:what.task));
   const by={};for(const t of src)(by[t.due]=by[t.due]||[]).push(t);
-  for(const k in by)by[k].sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||ci(a.cat)-ci(b.cat)||b.pri-a.pri);
+  for(const k in by)by[k].sort((a,b)=>(a.kind==='todo')-(b.kind==='todo')||(a.time||'99').localeCompare(b.time||'99')||ci(a.cat)-ci(b.cat)||b.pri-a.pri);
   const [Y0,M0]=ym.split('-').map(Number);
   const thin=c=>({style:'thin',color:{argb:c}}),dotted={style:'dotted',color:{argb:XC.dot}};
-  const scope=cat==='all'?'全部':cname(cat);
+  const scope=[what.task&&'予定',what.todo&&'やること',what.plan&&'学習計画'].filter(Boolean).join('・')+'（'+(cat==='all'?'全部':cname(cat))+'）';
   for(let mi=0;mi<months;mi++){
     const first=new Date(Y0,M0-1+mi,1),y=first.getFullYear(),m=first.getMonth();
+    if(!what.task&&!what.plan&&!what.todo){if(what.habit)habitSheet(wb,y,m);continue}
     const ws=wb.addWorksheet(`${y}年${m+1}月`,{views:[{showGridLines:false}],properties:{defaultRowHeight:15},
       pageSetup:{paperSize:11,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,verticalCentered:false,
         margins:{left:0.3,right:0.3,top:0.35,bottom:0.4,header:0.15,footer:0.2}}});
@@ -728,28 +864,81 @@ async function buildXlsx(ym,months,cat,withDone){
             c.value={richText:[{text:`ほか ${L.length-j}件`,font:{name:XF,size:8,color:{argb:XC.mute}}}]};break}
           const idx=ci(t.cat),f={name:XF,size,color:{argb:t.done?XC.mute:XC.ink},strike:t.done},tint={type:'pattern',pattern:'solid',fgColor:{argb:XC.tint[idx]}};
           const c=ws.getRow(r+1+k).getCell(i+1);
-          c.value={richText:[{text:'●',font:{name:XF,size:Math.min(6,size),color:{argb:XC.cat[idx]}}},{text:' '+t.title,font:t.pri===2&&!t.done?{...f,bold:true}:f}]};
+          c.value={richText:[{text:t.kind==='todo'?(t.done?'☑':'□'):'●',font:{name:XF,size:t.kind==='todo'?Math.min(8,size):Math.min(6,size),color:{argb:XC.cat[idx]}}},{text:' '+t.title,font:t.pri===2&&!t.done?{...f,bold:true}:f}]};
           c.alignment=n===1?{vertical:'top',wrapText:false,shrinkToFit:true}:{vertical:'top',wrapText:true};
-          for(let q=0;q<n;q++){const cc=ws.getRow(r+1+k+q).getCell(i+1);if(!t.done)cc.fill=tint;
+          for(let q=0;q<n;q++){const cc=ws.getRow(r+1+k+q).getCell(i+1);if(!t.done&&t.kind!=='todo')cc.fill=tint;
             cc.border={left:thin(XC.line),right:thin(XC.line),bottom:k+q===LINES-1?thin(XC.line):(q===n-1?dotted:undefined)}}
           if(n>1)ws.mergeCells(r+1+k,i+1,r+k+n,i+1);
           k+=n}}
       for(let k=0;k<LINES;k++)ws.getRow(r+1+k).height=weeks.length>5?16:17;
       r+=LINES+1}
     ws.pageSetup.printArea=`A1:G${r-1}`;
-    ws.getRow(r).height=8;const n=ws.getCell(r+1,1);n.value=`${scope}の予定　・　${todayS().replace(/-/g,'/')} 時点`;n.font={name:XF,size:8,color:{argb:XC.mute}}}
+    ws.getRow(r).height=8;const n=ws.getCell(r+1,1);n.value=`${scope}　・　${todayS().replace(/-/g,'/')} 時点`;n.font={name:XF,size:8,color:{argb:XC.mute}};
+    if(what.habit&&habits.length)habitSheet(wb,y,m)}
   return wb.xlsx.writeBuffer()}
-$('openxl').addEventListener('click',()=>{xcat=cur;$('xcat').innerHTML=xcatHtml();$('xm').value=`${view.getFullYear()}-${pad(view.getMonth()+1)}`;$('xst').hidden=true;openSheet('ovx')});
+let xw={task:true,todo:true,plan:true,habit:true};
+function renderXw(){const H=habits.length>0;$('xwhat').innerHTML=[['task','予定'],['todo','やること'],['plan','学習計画'],['habit','習慣']].map(([k,l])=>`<button type="button" data-xw="${k}" class="${xw[k]?'on':''}"${k==='habit'&&!H?' disabled title="習慣がまだありません"':''}>${l}</button>`).join('')+`<button type="button" class="all" data-xw="all">全部を選ぶ</button>`;
+  const T=xw.task||xw.todo||xw.plan;$('xcatw').hidden=!T;$('xdonew').hidden=!T}
+$('xwhat').addEventListener('click',e=>{const b=e.target.closest('[data-xw]');if(!b||b.disabled)return;const k=b.dataset.xw;
+  if(k==='all')xw={task:true,todo:true,plan:true,habit:habits.length>0};else xw[k]=!xw[k];renderXw()});
+$('openxl').addEventListener('click',()=>{xcat=cur;$('xcat').innerHTML=xcatHtml();
+  xw=vmode==='all'?{task:true,todo:true,plan:true,habit:habits.length>0}:{task:vmode==='task',todo:vmode==='task',plan:vmode==='plan',habit:vmode==='habit'};renderXw();$('xm').value=`${view.getFullYear()}-${pad(view.getMonth()+1)}`;$('xst').hidden=true;openSheet('ovx')});
 $('xcat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;xcat=b.dataset.c;$('xcat').innerHTML=xcatHtml()});
 $('xgo').addEventListener('click',async()=>{const ym=$('xm').value;if(!/^\d{4}-\d{2}$/.test(ym)){$('xm').focus();return}
+  if(!xw.task&&!xw.todo&&!xw.plan&&!(xw.habit&&habits.length)){$('xst').hidden=false;$('xmsg').textContent='入れる内容を1つ以上選んでください';return}
   const n=+$('xn').value||1,btn=$('xgo');btn.disabled=true;$('xst').hidden=false;$('xmsg').textContent='作っています…（初回だけ準備に少し時間がかかります）';
-  try{const buf=await buildXlsx(ym,n,xcat,$('xdone').checked);
-    const [yy,mm]=ym.split('-').map(Number),name=`カレンダー_${yy}年${mm}月${n>1?'から'+n+'か月':''}.xlsx`;
+  try{const buf=await buildXlsx(ym,n,xcat,$('xdone').checked,{...xw,habit:xw.habit&&habits.length>0});
+    const [yy,mm]=ym.split('-').map(Number),name=`${(xw.task||xw.todo||xw.plan)&&!xw.habit?'カレンダー':!(xw.task||xw.todo||xw.plan)?'習慣':'カレンダーと習慣'}_${yy}年${mm}月${n>1?'から'+n+'か月':''}.xlsx`;
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();
     setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
     $('xmsg').textContent=`「${name}」を保存しました。Excelで開いて印刷してください。`}
   catch(err){$('xmsg').textContent=xlLib===null?'書き出しの仕組みを読み込めませんでした。インターネットにつながっているか確認して、もう一度お試しください':'書き出しに失敗しました。もう一度お試しください'}
   finally{btn.disabled=false}});
+/* ---- 習慣（ハビットトラッカー） ---- */
+const KHB='tc-habits-v1',KHC='tc-hchk-v1',HN=6;
+const normH=h=>({id:String(h.id),name:String(h.name).slice(0,30),col:[0,1,2,3,4,5].includes(+h.col)?+h.col:0});
+let habits=(LS.get(KHB,[])||[]).filter(h=>h&&h.id&&h.name).map(normH);
+let hchk=LS.get(KHC,{});if(!hchk||typeof hchk!=='object'||Array.isArray(hchk))hchk={};
+const saveHab=()=>{LS.set(KHB,habits);LS.set(KHC,hchk)};
+const isOn=(id,d)=>!!(hchk[d]&&hchk[d][id]);
+function toggleHab(id,d){const o=hchk[d]=hchk[d]||{};if(o[id])delete o[id];else o[id]=1;if(!Object.keys(o).length)delete hchk[d];saveHab()}
+function streak(id){let n=0,d=todayS();if(!isOn(id,d))d=addD(d,-1);while(isOn(id,d)){n++;d=addD(d,-1)}return n}
+function monthCount(id,y,m){const p=`${y}-${pad(m+1)}-`;let n=0;for(const k in hchk)if(k.startsWith(p)&&hchk[k][id])n++;return n}
+const hid=()=>'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function renderHab(){const d=sel||todayS(),dd=pd(d),fut=d>todayS();
+  $('hdt').textContent=d===todayS()?`今日の習慣（${dd.getMonth()+1}月${dd.getDate()}日）`:`${dd.getMonth()+1}月${dd.getDate()}日(${WD[dd.getDay()]})の習慣`;
+  $('htoday').hidden=d===todayS();
+  $('hnote').textContent=fut?'先の日付はまだ記録できません。':'丸をタップすると「できた」になります。カレンダーの日付をタップすると、その日の記録をつけられます。';
+  const y=dd.getFullYear(),m=dd.getMonth();
+  $('hlist').innerHTML=habits.length?habits.map(h=>{const on=isOn(h.id,d),st=streak(h.id);
+    return `<div class="hab h${h.col}"><button type="button" class="hchk${on?' on':''}" data-hk="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.name)}をできたにする"${fut?' disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    <div class="nm"><b>${esc(h.name)}</b><small>${st?`連続 ${st}日・`:''}${m+1}月は ${monthCount(h.id,y,m)}回</small></div><button type="button" class="ed" data-he="${esc(h.id)}">編集</button></div>`}).join('')
+    :`<div class="empty">まだ習慣がありません。「＋ 習慣を追加」から、続けたいことを入れてください。<br>例：読書30分・ストレッチ・水を2L飲む・英単語20個<br><button class="btn" type="button" id="hsample">例の習慣を入れてみる</button></div>`}
+let hEdit=null,hcol=0;
+const hcolHtml=()=>Array.from({length:HN},(_,i)=>`<button type="button" class="h${i}${hcol===i?' on':''}" data-hc="${i}" aria-label="色${i+1}"></button>`).join('');
+function openHabForm(h){hEdit=h?h.id:null;$('hh').textContent=h?'習慣を編集':'習慣を追加';$('hsave').textContent=h?'保存する':'追加する';$('hdel').hidden=!h;$('hordw').hidden=!h;
+  $('hname').value=h?h.name:'';hcol=h?h.col:habits.length%HN;$('hcol').innerHTML=hcolHtml();openSheet('ovh');if(!h)setTimeout(()=>$('hname').focus(),60)}
+$('hcol').addEventListener('click',e=>{const b=e.target.closest('[data-hc]');if(!b)return;hcol=+b.dataset.hc;$('hcol').innerHTML=hcolHtml()});
+$('hform').addEventListener('submit',e=>{e.preventDefault();const name=$('hname').value.trim();if(!name)return;
+  if(hEdit){const h=habits.find(x=>x.id===hEdit);if(h){h.name=name.slice(0,30);h.col=hcol}}else habits.push(normH({id:hid(),name,col:hcol}));
+  saveHab();closeSheet();render()});
+function moveHab(dir){const i=habits.findIndex(x=>x.id===hEdit),j=i+dir;if(i<0||j<0||j>=habits.length)return;[habits[i],habits[j]]=[habits[j],habits[i]];saveHab();render();toast(dir<0?'上に移動しました':'下に移動しました',null)}
+$('hup').addEventListener('click',()=>moveHab(-1));$('hdown').addEventListener('click',()=>moveHab(1));
+$('hdel').addEventListener('click',()=>{const i=habits.findIndex(x=>x.id===hEdit);if(i<0)return;const h=habits[i];habits.splice(i,1);saveHab();closeSheet();render();
+  toast(`「${h.name.slice(0,12)}」を削除しました`,()=>{habits.splice(i,0,h);saveHab();render()})});
+$('habsec').addEventListener('click',e=>{const k=e.target.closest('[data-hk]'),ed=e.target.closest('[data-he]');
+  if(k){toggleHab(k.dataset.hk,sel||todayS());render();return}
+  if(ed){const h=habits.find(x=>x.id===ed.dataset.he);if(h)openHabForm(h);return}
+  if(e.target.closest('#addhab')){openHabForm(null);return}
+  if(e.target.closest('#htoday')){sel=null;const n=new Date();view=new Date(n.getFullYear(),n.getMonth(),1);render();return}
+  if(e.target.closest('#hsample')){[['読書30分',1],['ストレッチ',2],['水を2L飲む',5],['英単語20個',4]].forEach(([n,c])=>habits.push(normH({id:hid(),name:n,col:c})));saveHab();render()}});
+/* 表示の切り替え */
+const VIEWS=[['all','全部'],['task','予定'],['plan','学習計画'],['habit','習慣']];
+function renderViews(){$('views').innerHTML=VIEWS.map(([k,l])=>`<button type="button" role="tab" aria-selected="${vmode===k}" class="${vmode===k?'on':''}" data-view="${k}">${l}</button>`).join('');
+  $('tabs').hidden=vmode==='habit';$('tasksec').hidden=vmode==='habit';$('habsec').hidden=vmode!=='habit';
+  $('fab').setAttribute('aria-label',vmode==='habit'?'習慣を追加':'タスクを追加');
+  $('calhint').textContent=vmode==='habit'?'丸い印は習慣の記録です（塗りつぶし＝できた日）。全部できた日は薄い緑になります。':'日付をタップすると、その日の予定とやることが下に出ます。□はやることです。表示は設定で「点だけ」に切り替えられます。'}
+$('views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;vmode=b.dataset.view;saveUi();render()});
 /* ---- 学習計画 ---- */
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
 const dspan=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
@@ -765,12 +954,26 @@ function parseToc(text){const L=[];
   const out=[];for(const x of it)if(!out.length||x.p>out[out.length-1].p)out.push({t:x.t.slice(0,40),p:x.p});
   return{ch:out,last:endIt?endIt.p-1:null}}
 const chLabel=t=>{const m=t.match(/^(第\s*\S+?\s*[章編部]|chapter\s*\d+|part\s*\d+|unit\s*\d+|theme\s*\d+|lesson\s*\d+)/i);return m?m[1].replace(/\s+/g,''):(t.length>14?t.slice(0,14)+'…':t)};
-function renderCh(){$('chs').innerHTML=P.ch.length?P.ch.map((c,i)=>`<div class="ch" data-i="${i}"><input class="cn" data-k="t" value="${esc(c.t)}" placeholder="章の名前" aria-label="章の名前"><input class="cp" data-k="p" type="number" inputmode="numeric" min="1" value="${c.p||''}" placeholder="ページ" aria-label="始まるページ"><button type="button" class="rm" aria-label="この章を消す">×</button></div>`).join('')
+function renderCh(){$('chs').innerHTML=P.ch.length?P.ch.map((c,i)=>`<div class="ch" data-i="${i}"><input class="cn" data-k="t" value="${esc(c.t)}" placeholder="章の名前" aria-label="章の名前"><input class="cp" data-k="p" type="number" inputmode="numeric" min="1" value="${c.p||''}" placeholder="${PU==='page'?'ページ':'番号'}" aria-label="始まる番号"><button type="button" class="rm" aria-label="この章を消す">×</button></div>`).join('')
   :'<p class="emp">章を入れると「今日は第何章まで」がわかるようになります。目次の画像から読み取るか、「章を追加」で入れてください。章なしでもページだけで計画できます。</p>'}
 const pdaysHtml=()=>WD.split('').map((w,i)=>`<button type="button" data-w="${i}" class="${P.days[i]?'on':''}" aria-pressed="${P.days[i]}">${w}</button>`).join('');
 function defaultGoals(){const st=$('pst').value,ex=$('pex').value;if(!isD(st)||!isD(ex)||ex<=st)return;const span=dspan(st,addD(ex,-1)),n=+$('ppast').value||0;
   if(!P.g1d)$('pg1').value=addD(st,Math.round(span*(n>0?.6:.85)));
   if(!P.g2d)$('pg2').value=addD(st,Math.round(span*.9))}
+let PU='page';
+const PUS=[['page','ページ'],['回','第○回'],['章','第○章'],['講','第○講'],['問','第○問'],['custom','その他']];
+const mat=()=>$('pmat').value.trim()||'テキスト';
+const uWord=()=>PU==='page'?'ページ':PU==='custom'?($('pucustom').value.trim()||'回'):PU;
+const uFmt=n=>PU==='page'?`p.${n}`:PU==='custom'?`${$('pucustom').value.trim()}${n}`:`第${n}${PU}`;
+const uRange=(a,b)=>PU==='page'?`p.${a}〜${b}`:(a===b?uFmt(a):`${uFmt(a)}〜${uFmt(b)}`);
+const doneVerb=()=>PU==='page'?'読み終える':'終える';
+function renderUnit(){$('punit').innerHTML=PUS.map(([k,l])=>`<button type="button" data-pu="${k}" class="${PU===k?'on':''}">${l}</button>`).join('');
+  $('pucw').hidden=PU!=='custom';$('ptocw').hidden=PU!=='page';
+  const w=PU==='page'?'ページ':PU==='custom'?'番号':uWord();$('pp0l').textContent=`最初の${w}`;$('pp1l').textContent=`最後の${w}`;
+  $('pp1').placeholder=PU==='page'?'例：320':'例：20';$('pg1l').textContent=`${mat()}を${doneVerb()}日`;
+  $('chs').querySelectorAll('.cp').forEach(x=>x.placeholder=PU==='page'?'ページ':'番号')}
+$('punit').addEventListener('click',e=>{const b=e.target.closest('[data-pu]');if(!b)return;PU=b.dataset.pu;renderUnit();updPlan()});
+$('pmat').addEventListener('input',renderUnit);
 function pages(){const ch=P.ch.filter(c=>c.p>0).sort((a,b)=>a.p-b.p);let p0=+$('pp0').value||(ch[0]?ch[0].p:1),p1=+$('pp1').value||0;return{ch,p0,p1}}
 function buildPlan(){
   const name=$('pn').value.trim(),st=$('pst').value,ex=$('pex').value,n=Math.max(0,Math.min(50,+$('ppast').value||0)),tm=$('ptm').value,te=$('pte').value&&$('pte').value>tm?$('pte').value:'';
@@ -779,21 +982,21 @@ function buildPlan(){
   if(!isD(st)||!isD(ex))return{err:'勉強を始める日と試験日を入れてください'};
   if(ex<=st)return{err:'試験日は勉強を始める日より後にしてください'};
   if(!P.days.some(Boolean))return{err:'勉強する曜日を1つ以上選んでください'};
-  if(!p1)return{err:'テキストの最後のページを入れてください'};
-  if(p1<p0)return{err:'最後のページが最初のページより前になっています'};
-  if(!isD(g1)||g1<st||g1>=ex)return{err:'「テキストを読み終える日」は勉強を始める日から試験日の前日までにしてください'};
-  if(n>0&&(!isD(g2)||g2<g1||g2>=ex))return{err:'「過去問を終える日」はテキストを読み終える日から試験日の前日までにしてください'};
+  if(!p1)return{err:`${mat()}の「${$('pp1l').textContent}」を入れてください`};
+  if(p1<p0)return{err:`「${$('pp1l').textContent}」が「${$('pp0l').textContent}」より前になっています`};
+  if(!isD(g1)||g1<st||g1>=ex)return{err:`「${mat()}を${doneVerb()}日」は勉強を始める日から試験日の前日までにしてください`};
+  if(n>0&&(!isD(g2)||g2<g1||g2>=ex))return{err:`「過去問を終える日」は${mat()}を${doneVerb()}日から試験日の前日までにしてください`};
   const rows=[],R=(due,title,o={})=>rows.push({title,due,time:o.time!==undefined?o.time:tm,end:o.end!==undefined?o.end:te,pri:o.pri??1,cat:P.cat,note:o.note||'',done:false,src:'date',dup:false,on:true,line:'',plan:name});
   const chs=ch.filter(c=>c.p>=p0&&c.p<=p1).map((c,i,a)=>({...c,e:i<a.length-1?a[i+1].p-1:p1}));
   /* 1. テキスト */
-  const d1=studyDays(st,g1);if(!d1.length)return{err:'テキストを読む期間に勉強する曜日がありません'};
+  const d1=studyDays(st,g1);if(!d1.length)return{err:`${mat()}の期間に勉強する曜日がありません`};
   const P_=p1-p0+1,D=d1.length;let per='';
   d1.forEach((d,i)=>{const a=p0+Math.floor(i*P_/D),b=p0+Math.floor((i+1)*P_/D)-1;if(b<a)return;
     const cs=chs.filter(c=>c.p<=b&&c.e>=a),fin=chs.filter(c=>c.e>=a&&c.e<=b);
     const lab=cs.length?(cs.length===1?chLabel(cs[0].t):chLabel(cs[0].t)+'〜'+chLabel(cs[cs.length-1].t)):'';
-    R(d,`${name} テキスト p.${a}〜${b}${lab?'（'+lab+'）':''}`,{note:fin.length?'ここで '+fin.map(c=>'「'+c.t+'」').join('・')+' まで読み終わります':''})});
-  per=(P_/D).toFixed(P_/D<10?1:0).replace(/\.0$/,'');
-  R(g1,`【目標】${name} テキストを最後まで読む`,{pri:2,time:'',end:'',note:`p.${p0}〜${p1}${chs.length?'（全'+chs.length+'章）':''}`});
+    R(d,`${name} ${mat()} ${uRange(a,b)}${lab?'（'+lab+'）':''}`,{note:fin.length?'ここで '+fin.map(c=>'「'+c.t+'」').join('・')+' まで終わります':''})});
+  per=P_/D>=1?'約'+(P_/D).toFixed(P_/D<10?1:0).replace(/\.0$/,'')+uWord():'約'+(D/P_).toFixed(1).replace(/\.0$/,'')+'日で1'+uWord();
+  R(g1,`【目標】${name} ${mat()}を最後まで${PU==='page'?'読む':'終える'}`,{pri:2,time:'',end:'',note:`${uRange(p0,p1)}${chs.length?'（全'+chs.length+'章）':''}`});
   /* 2. 過去問 */
   let d2=[];
   if(n>0){d2=studyDays(addD(g1,1),g2);if(!d2.length)return{err:'過去問の期間に勉強する曜日がありません。目標の日付を見直してください'};
@@ -806,16 +1009,16 @@ function buildPlan(){
   /* 3. 総復習 */
   const d3=studyDays(addD(n>0?g2:g1,1),addD(ex,-1));
   if(d3.length){const g=Math.max(1,d3.length-1),last=d3.length>1;
-    const units=chs.length?chs.map(c=>({l:chLabel(c.t)})):[{l:`p.${p0}〜${p1}`}];
+    const units=chs.length?chs.map(c=>({l:chLabel(c.t)})):[{l:uRange(p0,p1)}];
     (last?d3.slice(0,-1):d3).forEach((d,i)=>{if(chs.length){
         if(units.length<g){if(i<units.length)R(d,`${name} 総復習 ${units[i].l}`);else R(d,`${name} 苦手なところの復習`);return}
         const a=Math.floor(i*units.length/g),b=Math.floor((i+1)*units.length/g);
         if(b>a)R(d,`${name} 総復習 ${units[a].l}${b-a>1?'〜'+units[b-1].l:''}`)}
-      else{const a=p0+Math.floor(i*P_/g),b=p0+Math.floor((i+1)*P_/g)-1;R(d,`${name} 総復習 p.${a}〜${Math.max(a,b)}`)}});
+      else{const a=p0+Math.floor(i*P_/g),b=p0+Math.floor((i+1)*P_/g)-1;if(b<a){R(d,`${name} 苦手なところの復習`);return}R(d,`${name} 総復習 ${uRange(a,b)}`)}});
     if(last)R(d3[d3.length-1],`${name} 最終確認（まとめ・苦手なところ）`,{pri:2})}
   R(ex,`【試験】${name}`,{pri:2,time:'',end:''});
   const f=s=>{const d=pd(s);return`${d.getMonth()+1}/${d.getDate()}`};
-  const sum=[`テキスト：${f(st)}〜${f(g1)}　勉強日${D}日・1日 約${per}ページ`];
+  const sum=[`${mat()}：${f(st)}〜${f(g1)}　勉強日${D}日・1日 ${per}`.replace('1日 約','1日 約').replace(/1日 (約[\d.]+日で)/,'$1')];
   if(n>0)sum.push(`過去問：${f(addD(g1,1))}〜${f(g2)}　勉強日${d2.length}日・${n}回分`);
   sum.push(d3.length?`総復習：${f(d3[0])}〜${f(d3[d3.length-1])}　勉強日${d3.length}日`:'総復習：期間なし');
   sum.push(`試験：${f(ex)}`);
@@ -823,7 +1026,7 @@ function buildPlan(){
 function updPlan(){const r=buildPlan();$('pg2w').hidden=!(+$('ppast').value>0);
   $('psum').innerHTML=r.sum?r.sum.map(x=>`<div>${esc(x)}</div>`).join(''):'';$('perr').textContent=r.err||'';$('perr').hidden=!r.err||!$('pn').dataset.tried}
 let fromPlan=false;
-$('openplan').addEventListener('click',()=>{P.cat=cur!=='all'?cur:lastCat;$('pcat').innerHTML=pickHtml(P.cat);$('pdays').innerHTML=pdaysHtml();
+$('openplan').addEventListener('click',()=>{renderUnit();P.cat=cur!=='all'?cur:lastCat;$('pcat').innerHTML=pickHtml(P.cat);$('pdays').innerHTML=pdaysHtml();
   if(!isD($('pst').value))$('pst').value=todayS();renderCh();delete $('pn').dataset.tried;$('pocr').hidden=true;defaultGoals();updPlan();openSheet('ovp')});
 $('pcat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;P.cat=b.dataset.c;$('pcat').innerHTML=pickHtml(P.cat)});
 $('pdays').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const i=+b.dataset.w;P.days[i]=!P.days[i];$('pdays').innerHTML=pdaysHtml();updPlan()});
@@ -847,6 +1050,7 @@ $('pgo').addEventListener('click',()=>{$('pn').dataset.tried='1';const r=buildPl
   if(old)toast(`「${r.rows[0].plan}」の計画がすでに${old}件あります。作り直す場合は、設定から前の計画を消してください`,null)});
 function renderVmode(){$('vmode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===dotmode))}
 $('vmode').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;dotmode=b.dataset.v==='1';document.body.classList.toggle('dotmode',dotmode);saveUi();renderVmode();render()});
+$('carry').addEventListener('change',e=>{carry=e.target.checked;saveUi();if(carry){autoCarry();render()}});
 function renderPlans(){const m=new Map();for(const t of tasks)if(t.plan)m.set(t.plan,(m.get(t.plan)||0)+1);
   $('plans').innerHTML=m.size?[...m].map(([k,v])=>`<div class="pl"><span>${esc(k)}<small>${v}件</small></span><button type="button" class="btn danger" data-pdel="${esc(k)}">消す</button></div>`).join(''):'<p>まだ学習計画はありません。</p>'}
 $('plans').addEventListener('click',e=>{const b=e.target.closest('[data-pdel]');if(!b)return;const k=b.dataset.pdel,old=tasks.slice(),n=tasks.filter(t=>t.plan===k).length;
@@ -855,7 +1059,7 @@ $('plans').addEventListener('click',e=>{const b=e.target.closest('[data-pdel]');
 $('pv').addEventListener('input',e=>{const el=e.target.closest('.pr');if(!el)return;const r=rows[+el.dataset.i],k=e.target.dataset.k;if(!r||!k)return;
   if(k==='on'){r.on=e.target.checked;el.classList.toggle('off',!r.on)}else if(k==='pri')r.pri=+e.target.value;else r[k]=e.target.value;updCnt()});
 $('doimp').addEventListener('click',()=>{const add=rows.filter(r=>r.on&&r.title.trim()&&isD(r.due));let i=0;
-  for(const r of add)tasks.push((r.plan?x=>x:remember_)(norm({id:nid()+(i++),title:r.title.trim(),due:r.due,time:r.time,end:r.end,pri:r.pri,note:r.note||'',done:!!r.done,cat:r.cat,plan:r.plan||'',created:Date.now()+i})));LS.set(KH,hist);fromPlan=false;
+  for(const r of add)tasks.push((r.plan?x=>x:remember_)(norm({id:nid()+(i++),title:r.title.trim(),due:r.due,time:r.time,end:r.end,pri:r.pri,note:r.note||'',done:!!r.done,cat:r.cat,plan:r.plan||'',kind:r.plan?'event':(fromPlan?'event':ikind),created:Date.now()+i})));LS.set(KH,hist);fromPlan=false;
   persist();closeSheet();$('paste').value='';rows=[];
   const f=add.map(r=>r.due).sort()[0];if(f){const d=pd(f);view=new Date(d.getFullYear(),d.getMonth(),1)}
   render();toast(`${add.length}件を追加しました`,null)});
@@ -864,11 +1068,11 @@ $('doimp').addEventListener('click',()=>{const add=rows.filter(r=>r.on&&r.title.
 function namesHtml(){return cats.map((c,i)=>`<label class="cn c${i}"><i></i><input data-ci="${i}" value="${esc(c.name)}" maxlength="20" aria-label="カテゴリ${i+1}の名前" placeholder="${esc(DEFC[i].name)}"></label>`).join('')}
 function renderNames(){$('cnames').innerHTML=namesHtml()}
 function openNames(){$('cnames2').innerHTML=namesHtml();openSheet('ovn');setTimeout(()=>{const f=$('cnames2').querySelector('input');if(f){f.focus();f.select()}},80)}
-$('opset').addEventListener('click',()=>{renderNames();renderPlans();renderVmode();$('rtext').value='';$('rfile').value='';$('rres').hidden=true;openSheet('ovs')});
+$('opset').addEventListener('click',()=>{renderNames();renderPlans();renderVmode();$('carry').checked=carry;$('rtext').value='';$('rfile').value='';$('rres').hidden=true;openSheet('ovs')});
 function onName(e,final){const i=+e.target.dataset.ci;if(isNaN(i))return;const v=e.target.value.trim().slice(0,20);cats[i].name=v||DEFC[i].name;if(final)e.target.value=cats[i].name;LS.set(K.c,cats);render()}
 for(const id of ['cnames','cnames2']){$(id).addEventListener('input',e=>onName(e,false));$(id).addEventListener('change',e=>onName(e,true))}
 $('nreset').addEventListener('click',()=>{cats=DEFC.map(c=>({...c}));LS.set(K.c,cats);$('cnames2').innerHTML=namesHtml();render();toast('元の名前に戻しました',null)});
-const backup=()=>JSON.stringify({app:'task-calendar',v:1,exported:new Date().toISOString(),cats,tasks,hist});
+const backup=()=>JSON.stringify({app:'task-calendar',v:1,exported:new Date().toISOString(),cats,tasks,hist,habits,hchk});
 $('bdl').addEventListener('click',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backup()],{type:'application/json'}));a.download='tasks-backup-'+todayS()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('バックアップを保存しました',null)}catch(e){toast('保存できませんでした。「コピー」をお試しください',null)}});
 $('bcp').addEventListener('click',()=>{const d=backup();
   (navigator.clipboard?navigator.clipboard.writeText(d):Promise.reject()).then(()=>toast('コピーしました。メモアプリなどに貼って保管してください',null))
@@ -884,10 +1088,14 @@ function restoreText(raw){const res=m=>{$('rres').hidden=false;$('rmsg').textCon
   for(const t of d.tasks){if(!(t&&t.id&&t.title&&isD(t.due)))continue;const n=norm(t),k=idx.get(n.id);
     if(k===undefined){tasks.push(n);idx.set(n.id,tasks.length-1);add++}
     else if(over&&JSON.stringify(tasks[k])!==JSON.stringify(n)){tasks[k]=n;upd++}else same++}
+  let hadd=0;const oldH=habits.map(h=>({...h})),oldK=JSON.parse(JSON.stringify(hchk));
+  if(Array.isArray(d.habits))for(const h of d.habits){if(!(h&&h.id&&h.name))continue;const x=habits.find(v=>v.id===String(h.id));if(!x){habits.push(normH(h));hadd++}else if(over)Object.assign(x,normH(h))}
+  if(d.hchk&&typeof d.hchk==='object')for(const k in d.hchk){if(!isD(k)||!d.hchk[k]||typeof d.hchk[k]!=='object')continue;if(over)hchk[k]={};hchk[k]=hchk[k]||{};for(const id in d.hchk[k])if(d.hchk[k][id])hchk[k][id]=1;if(!Object.keys(hchk[k]).length)delete hchk[k]}
+  saveHab();
   if(Array.isArray(d.hist))for(const h of d.hist)if(h&&h.title&&!hist.some(x=>x.title===h.title))hist.push({...h,title:String(h.title).slice(0,120)});LS.set(KH,hist);
   persist();renderNames();render();$('rtext').value='';
   const m=`戻しました：追加 ${add}件${over?`・上書き ${upd}件`:''}・変更なし ${same}件`;$('rres').hidden=false;$('rmsg').textContent=m;
-  toast(m,()=>{tasks=old;cats=oldC;LS.set(K.c,cats);persist();renderNames();render();$('rmsg').textContent='戻す前の状態に戻しました'})}
+  toast(m+(hadd?`・習慣 ${hadd}個`:''),()=>{habits=oldH;hchk=oldK;saveHab();tasks=old;cats=oldC;LS.set(K.c,cats);persist();renderNames();render();$('rmsg').textContent='戻す前の状態に戻しました'})}
 $('rfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   f.text().then(restoreText).catch(()=>{$('rres').hidden=false;$('rmsg').textContent='ファイルを開けませんでした。もう一度選び直してください'})});
 $('rdo').addEventListener('click',()=>{if(!$('rtext').value.trim()){$('rtext').focus();return}restoreText($('rtext').value)});
@@ -895,8 +1103,8 @@ $('cdone').addEventListener('click',()=>{const old=tasks.slice(),n=tasks.filter(
   tasks=tasks.filter(t=>!t.done);persist();closeSheet();render();toast(`完了済み${n}件を削除しました`,()=>{tasks=old;persist();render()})});
 
 if(!LS.set('tc-test',1))$('warn').hidden=false;
-render();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+autoCarry();render();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){autoCarry();render()}});
 setInterval(render,600000);
 }
 </script>
