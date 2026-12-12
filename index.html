@@ -292,7 +292,7 @@ NotionのZIP・CSVファイルも「ファイルから読み込む」でOK
 </div></div>
 <div class="ov" id="ovx" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="xh">
   <h2 id="xh">Excelで書き出す（印刷用）</h2>
-  <p>月ごとのカレンダーをExcelファイルにします。A4横1枚に収まる設定で、予定の下には書き込み用の点線が入ります。</p>
+  <p>月ごとのカレンダーをExcelファイルにします。1か月がA5縦1枚に収まる設定です。予定の件名は省略せずに出し、予定の下には書き込み用の点線が入ります。</p>
   <div class="two"><label>最初の月<input type="month" id="xm"></label>
     <label>月数<select id="xn"><option value="1">1か月</option><option value="2">2か月</option><option value="3">3か月</option><option value="6">6か月</option><option value="12">12か月</option></select></label></div>
   <div><div class="lb">入れる予定</div><div class="catpick" id="xcat"></div></div>
@@ -720,16 +720,16 @@ async function buildXlsx(ym,months,cat,withDone){
           c.border={left:thin(XC.line),right:thin(XC.line),bottom:k===LINES-1?thin(XC.line):(inM?dotted:undefined)};
           c.alignment={vertical:'top',wrapText:true}}
         /* 件名は省略せずに出す：長いものは行をつなげて折り返し、それでも長ければ文字を小さくする */
-        const B=19;let k=0;
+        const B=15;let k=0;
         for(let j=0;j<L.length&&k<LINES;j++){const t=L[j],w=[...t.title].reduce((a,ch)=>a+cw(ch),0)+2;
-          let n=Math.ceil(w/B),size=8;if(n>3){n=3;size=Math.max(5,Math.floor(8*3*B/w*2)/2)}
+          let n=Math.ceil(w/B),size=8;if(n>3){n=3;size=Math.max(4.5,Math.floor(8*3*B/w*2)/2)}
           const restAfter=L.length-j-1;
           if(k+n>LINES-(restAfter>0?1:0)){const c=ws.getRow(r+1+k).getCell(i+1);
             c.value={richText:[{text:`ほか ${L.length-j}件`,font:{name:XF,size:8,color:{argb:XC.mute}}}]};break}
           const idx=ci(t.cat),f={name:XF,size,color:{argb:t.done?XC.mute:XC.ink},strike:t.done},tint={type:'pattern',pattern:'solid',fgColor:{argb:XC.tint[idx]}};
           const c=ws.getRow(r+1+k).getCell(i+1);
           c.value={richText:[{text:'●',font:{name:XF,size:Math.min(6,size),color:{argb:XC.cat[idx]}}},{text:' '+t.title,font:t.pri===2&&!t.done?{...f,bold:true}:f}]};
-          c.alignment={vertical:'top',wrapText:true};
+          c.alignment=n===1?{vertical:'top',wrapText:false,shrinkToFit:true}:{vertical:'top',wrapText:true};
           for(let q=0;q<n;q++){const cc=ws.getRow(r+1+k+q).getCell(i+1);if(!t.done)cc.fill=tint;
             cc.border={left:thin(XC.line),right:thin(XC.line),bottom:k+q===LINES-1?thin(XC.line):(q===n-1?dotted:undefined)}}
           if(n>1)ws.mergeCells(r+1+k,i+1,r+k+n,i+1);
