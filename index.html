@@ -153,6 +153,7 @@ details summary{font-size:13px;color:var(--mute);padding:14px 0;min-height:44px;
   <div id="groups"></div>
   <button class="btn imp" id="openimp" type="button">＋ スケジュールを貼り付けて取り込む</button>
   <button class="btn imp" id="openplan" type="button" style="margin-top:8px">＋ 学習計画を作る（資格・試験）</button>
+  <button class="btn imp" id="openxl" type="button" style="margin-top:8px">Excelで書き出す（印刷用カレンダー）</button>
 </main>
 <button class="fab" id="fab" aria-label="タスクを追加"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="toast" id="toast" hidden><span id="tmsg"></span><button id="undo">元に戻す</button></div>
@@ -192,6 +193,7 @@ details summary{font-size:13px;color:var(--mute);padding:14px 0;min-height:44px;
 .psum{display:grid;gap:4px;font-size:13.5px;background:var(--soft);border-radius:10px;padding:10px 14px}.psum:empty{display:none}
 .perr{font-size:13.5px;color:var(--late);background:var(--latebg);border-radius:10px;padding:10px 14px}
 .pl{display:flex;align-items:center;gap:10px;justify-content:space-between}.pl small{color:var(--mute);margin-left:8px;font-size:12px}
+.chk{display:flex!important;align-items:center;gap:10px;font-size:14px!important;color:var(--ink)!important;min-height:44px}.chk input{width:20px;height:20px;accent-color:var(--ink)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .catpick{display:flex;gap:6px;flex-wrap:wrap}
 .catpick button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);display:flex;align-items:center;gap:6px;font-size:14px}
@@ -287,6 +289,16 @@ NotionのZIP・CSVファイルも「ファイルから読み込む」でOK
   </div>
   <div class="perr" id="perr" hidden></div>
   <div class="acts"><span class="sp"></span><button class="btn" type="button" data-close>キャンセル</button><button class="btn primary" type="button" id="pgo">計画を作る</button></div>
+</div></div>
+<div class="ov" id="ovx" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="xh">
+  <h2 id="xh">Excelで書き出す（印刷用）</h2>
+  <p>月ごとのカレンダーをExcelファイルにします。A4横1枚に収まる設定で、予定の下には書き込み用の点線が入ります。</p>
+  <div class="two"><label>最初の月<input type="month" id="xm"></label>
+    <label>月数<select id="xn"><option value="1">1か月</option><option value="2">2か月</option><option value="3">3か月</option><option value="6">6か月</option><option value="12">12か月</option></select></label></div>
+  <div><div class="lb">入れる予定</div><div class="catpick" id="xcat"></div></div>
+  <label class="chk"><input type="checkbox" id="xdone"> 完了したタスクも入れる（取り消し線で表示）</label>
+  <div class="ocr" id="xst" hidden><span id="xmsg"></span></div>
+  <div class="acts"><span class="sp"></span><button class="btn" type="button" data-close>キャンセル</button><button class="btn primary" type="button" id="xgo">書き出す</button></div>
 </div></div>
 <div class="ov" id="ovs" hidden><div class="sh" role="dialog" aria-modal="true" aria-labelledby="sh">
   <h2 id="sh">設定</h2>
@@ -651,6 +663,75 @@ $('iimg').addEventListener('change',async e=>{const files=[...(e.target.files||[
   catch(err){ocrState(ocrErr(),0)}
   finally{btn.style.pointerEvents='';btn.style.opacity=''}});
 $('back').addEventListener('click',()=>{if(fromPlan){closeSheet();openSheet('ovp');return}$('st2').style.display='none';$('st1').style.display='grid'});
+/* ---- Excel書き出し ---- */
+let xlLib=null,xcat='all';
+function loadXL(){return xlLib||(xlLib=new Promise((ok,ng)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';sc.onload=()=>window.ExcelJS?ok(window.ExcelJS):ng();sc.onerror=()=>{xlLib=null;ng()};document.head.appendChild(sc)}))}
+const XC={ink:'FF2F2B2E',mute:'FF857D82',line:'FFE2DAD5',dot:'FFD9D0CA',soft:'FFF2ECEA',bg:'FFF7F4F1',white:'FFFFFFFF',late:'FFB0434F',sat:'FF4F6A8F',cat:['FFA8616D','FF4F6A8F','FF5B7461','FF8A6D3F'],tint:['FFF6EBED','FFEBEFF5','FFECF1ED','FFF4EFE6']};
+const XF='Yu Gothic';
+function xcatHtml(){return `<button type="button" class="${xcat==='all'?'on':''}" data-c="all" style="--c:var(--ink)">全部</button>`+cats.map((c,i)=>`<button type="button" class="c${i}${xcat===c.id?' on':''}" data-c="${c.id}">${esc(c.name)}</button>`).join('')}
+async function buildXlsx(ym,months,cat,withDone){
+  const X=await loadXL(),wb=new X.Workbook();wb.creator='タスクカレンダー';wb.created=new Date();
+  const src=tasks.filter(t=>(cat==='all'||t.cat===cat)&&(withDone||!t.done));
+  const by={};for(const t of src)(by[t.due]=by[t.due]||[]).push(t);
+  for(const k in by)by[k].sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')||ci(a.cat)-ci(b.cat)||b.pri-a.pri);
+  const [Y0,M0]=ym.split('-').map(Number);
+  const thin=c=>({style:'thin',color:{argb:c}}),dotted={style:'dotted',color:{argb:XC.dot}};
+  const scope=cat==='all'?'全部':cname(cat);
+  for(let mi=0;mi<months;mi++){
+    const first=new Date(Y0,M0-1+mi,1),y=first.getFullYear(),m=first.getMonth();
+    const ws=wb.addWorksheet(`${y}年${m+1}月`,{views:[{showGridLines:false}],properties:{defaultRowHeight:15},
+      pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,verticalCentered:false,
+        margins:{left:0.35,right:0.35,top:0.4,bottom:0.4,header:0.2,footer:0.2}}});
+    ws.headerFooter.oddFooter=`&L&"${XF}"&8 タスクカレンダー&R&"${XF}"&8 ${y}年${m+1}月`;
+    ws.columns=Array.from({length:7},()=>({width:23}));
+    /* 見出し */
+    ws.mergeCells(1,1,1,3);const h=ws.getCell(1,1);
+    h.value={richText:[{text:String(y)+'  ',font:{name:XF,size:12,color:{argb:XC.mute}}},{text:String(m+1),font:{name:XF,size:28,color:{argb:XC.ink}}},{text:' 月',font:{name:XF,size:13,color:{argb:XC.mute}}}]};
+    h.alignment={vertical:'bottom'};ws.getRow(1).height=42;
+    ws.mergeCells(1,4,1,7);const lg=ws.getCell(1,4);
+    lg.value={richText:[...(cat==='all'?cats.map((c,i)=>[{text:'● ',font:{name:XF,size:10,color:{argb:XC.cat[i]}}},{text:c.name+'    ',font:{name:XF,size:9,color:{argb:XC.mute}}}]).flat():[{text:'● ',font:{name:XF,size:10,color:{argb:XC.cat[ci(cat)]}}},{text:scope,font:{name:XF,size:9,color:{argb:XC.mute}}}])]};
+    lg.alignment={horizontal:'right',vertical:'bottom'};
+    ws.getRow(2).height=6;
+    /* 曜日 */
+    const wr=ws.getRow(3);wr.height=20;
+    '日月火水木金土'.split('').forEach((w,i)=>{const c=wr.getCell(i+1);c.value=w;c.font={name:XF,size:9,bold:true,color:{argb:i===0?XC.late:i===6?XC.sat:XC.mute}};
+      c.alignment={horizontal:'center',vertical:'middle'};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.soft}};c.border={top:thin(XC.line),bottom:thin(XC.line),left:i===0?thin(XC.line):undefined,right:i===6?thin(XC.line):undefined}});
+    /* 週 */
+    const start=new Date(y,m,1-first.getDay());let r=4;
+    const weeks=[];for(let w=0;w<6;w++){const days=[];for(let i=0;i<7;i++)days.push(new Date(start.getFullYear(),start.getMonth(),start.getDate()+w*7+i));if(w===5&&days[0].getMonth()!==m)break;weeks.push(days)}
+    const LINES=weeks.length>5?5:6;
+    for(const days of weeks){
+      const dr=ws.getRow(r);dr.height=17;
+      for(let i=0;i<7;i++){const d=days[i],inM=d.getMonth()===m,s=ymd(d),L=inM?(by[s]||[]):[];
+        const dc=dr.getCell(i+1);dc.value=d.getDate();
+        dc.font={name:XF,size:10,bold:true,color:{argb:!inM?'FFC9C1BC':i===0?XC.late:i===6?XC.sat:XC.ink}};
+        dc.alignment={horizontal:'left',vertical:'top',indent:0};
+        const fill={type:'pattern',pattern:'solid',fgColor:{argb:inM?XC.white:XC.bg}};dc.fill=fill;
+        dc.border={top:thin(XC.line),left:thin(XC.line),right:thin(XC.line)};
+        for(let k=0;k<LINES;k++){const c=ws.getRow(r+1+k).getCell(i+1);c.fill=fill;
+          c.border={left:thin(XC.line),right:thin(XC.line),bottom:k===LINES-1?thin(XC.line):(inM?dotted:undefined)};
+          c.alignment={vertical:'top',wrapText:true,shrinkToFit:false};
+          const t=L[k];if(!t)continue;
+          if(k===LINES-1&&L.length>LINES){c.value={richText:[{text:`ほか ${L.length-k}件`,font:{name:XF,size:8,color:{argb:XC.mute}}}]};continue}
+          const idx=ci(t.cat),mx=t.time?12:16,title=t.title.length>mx?t.title.slice(0,mx)+'…':t.title,f={name:XF,size:8.5,color:{argb:t.done?XC.mute:XC.ink},strike:t.done};
+          c.value={richText:[{text:'● ',font:{name:XF,size:8,color:{argb:XC.cat[idx]}}},...(t.time?[{text:t.time+' ',font:{...f,color:{argb:XC.mute}}}]:[]),{text:title,font:t.pri===2&&!t.done?{...f,bold:true}:f}]};
+          if(!t.done)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.tint[idx]}}}}
+      for(let k=0;k<LINES;k++)ws.getRow(r+1+k).height=16.5;
+      r+=LINES+1}
+    ws.pageSetup.printArea=`A1:G${r-1}`;
+    ws.getRow(r).height=8;const n=ws.getCell(r+1,1);n.value=`${scope}の予定　・　${todayS().replace(/-/g,'/')} 時点`;n.font={name:XF,size:8,color:{argb:XC.mute}}}
+  return wb.xlsx.writeBuffer()}
+$('openxl').addEventListener('click',()=>{xcat=cur;$('xcat').innerHTML=xcatHtml();$('xm').value=`${view.getFullYear()}-${pad(view.getMonth()+1)}`;$('xst').hidden=true;openSheet('ovx')});
+$('xcat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;xcat=b.dataset.c;$('xcat').innerHTML=xcatHtml()});
+$('xgo').addEventListener('click',async()=>{const ym=$('xm').value;if(!/^\d{4}-\d{2}$/.test(ym)){$('xm').focus();return}
+  const n=+$('xn').value||1,btn=$('xgo');btn.disabled=true;$('xst').hidden=false;$('xmsg').textContent='作っています…（初回だけ準備に少し時間がかかります）';
+  try{const buf=await buildXlsx(ym,n,xcat,$('xdone').checked);
+    const [yy,mm]=ym.split('-').map(Number),name=`カレンダー_${yy}年${mm}月${n>1?'から'+n+'か月':''}.xlsx`;
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+    $('xmsg').textContent=`「${name}」を保存しました。Excelで開いて印刷してください。`}
+  catch(err){$('xmsg').textContent=xlLib===null?'書き出しの仕組みを読み込めませんでした。インターネットにつながっているか確認して、もう一度お試しください':'書き出しに失敗しました。もう一度お試しください'}
+  finally{btn.disabled=false}});
 /* ---- 学習計画 ---- */
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
 const dspan=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
