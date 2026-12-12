@@ -675,6 +675,8 @@ function loadXL(){return xlLib||(xlLib=new Promise((ok,ng)=>{const sc=document.c
 const XC={ink:'FF2F2B2E',mute:'FF857D82',line:'FFE2DAD5',dot:'FFD9D0CA',soft:'FFF2ECEA',bg:'FFF7F4F1',white:'FFFFFFFF',late:'FFB0434F',sat:'FF4F6A8F',cat:['FFA8616D','FF4F6A8F','FF5B7461','FF8A6D3F'],tint:['FFF6EBED','FFEBEFF5','FFECF1ED','FFF4EFE6']};
 const XF='Yu Gothic';
 function xcatHtml(){return `<button type="button" class="${xcat==='all'?'on':''}" data-c="all" style="--c:var(--ink)">全部</button>`+cats.map((c,i)=>`<button type="button" class="c${i}${xcat===c.id?' on':''}" data-c="${c.id}">${esc(c.name)}</button>`).join('')}
+const cw=ch=>/[\x20-\x7e\uff61-\uff9f]/.test(ch)?1:2;
+function fitW(t,max){let w=0,o='';for(const ch of t){const c=cw(ch);if(w+c>max){return o.replace(/\s+$/,'')+'…'}o+=ch;w+=c}return o}
 async function buildXlsx(ym,months,cat,withDone){
   const X=await loadXL(),wb=new X.Workbook();wb.creator='タスクカレンダー';wb.created=new Date();
   const src=tasks.filter(t=>(cat==='all'||t.cat===cat)&&(withDone||!t.done));
@@ -686,18 +688,18 @@ async function buildXlsx(ym,months,cat,withDone){
   for(let mi=0;mi<months;mi++){
     const first=new Date(Y0,M0-1+mi,1),y=first.getFullYear(),m=first.getMonth();
     const ws=wb.addWorksheet(`${y}年${m+1}月`,{views:[{showGridLines:false}],properties:{defaultRowHeight:15},
-      pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,verticalCentered:false,
-        margins:{left:0.35,right:0.35,top:0.4,bottom:0.4,header:0.2,footer:0.2}}});
+      pageSetup:{paperSize:11,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,verticalCentered:false,
+        margins:{left:0.3,right:0.3,top:0.35,bottom:0.4,header:0.15,footer:0.2}}});
     ws.headerFooter.oddFooter=`&L&"${XF}"&8 タスクカレンダー&R&"${XF}"&8 ${y}年${m+1}月`;
-    ws.columns=Array.from({length:7},()=>({width:23}));
+    ws.columns=Array.from({length:7},()=>({width:14}));
     /* 見出し */
-    ws.mergeCells(1,1,1,3);const h=ws.getCell(1,1);
+    ws.mergeCells(1,1,1,7);const h=ws.getCell(1,1);
     h.value={richText:[{text:String(y)+'  ',font:{name:XF,size:12,color:{argb:XC.mute}}},{text:String(m+1),font:{name:XF,size:28,color:{argb:XC.ink}}},{text:' 月',font:{name:XF,size:13,color:{argb:XC.mute}}}]};
-    h.alignment={vertical:'bottom'};ws.getRow(1).height=42;
-    ws.mergeCells(1,4,1,7);const lg=ws.getCell(1,4);
-    lg.value={richText:[...(cat==='all'?cats.map((c,i)=>[{text:'● ',font:{name:XF,size:10,color:{argb:XC.cat[i]}}},{text:c.name+'    ',font:{name:XF,size:9,color:{argb:XC.mute}}}]).flat():[{text:'● ',font:{name:XF,size:10,color:{argb:XC.cat[ci(cat)]}}},{text:scope,font:{name:XF,size:9,color:{argb:XC.mute}}}])]};
-    lg.alignment={horizontal:'right',vertical:'bottom'};
-    ws.getRow(2).height=6;
+    h.alignment={vertical:'bottom'};ws.getRow(1).height=40;
+    ws.mergeCells(2,1,2,7);const lg=ws.getCell(2,1);
+    lg.value={richText:[...(cat==='all'?cats.map((c,i)=>[{text:'● ',font:{name:XF,size:10,color:{argb:XC.cat[i]}}},{text:c.name+'   ',font:{name:XF,size:9,color:{argb:XC.mute}}}]).flat():[{text:'● ',font:{name:XF,size:10,color:{argb:XC.cat[ci(cat)]}}},{text:scope,font:{name:XF,size:9,color:{argb:XC.mute}}}])]};
+    lg.alignment={horizontal:'right',vertical:'middle'};
+    ws.getRow(2).height=18;
     /* 曜日 */
     const wr=ws.getRow(3);wr.height=20;
     '日月火水木金土'.split('').forEach((w,i)=>{const c=wr.getCell(i+1);c.value=w;c.font={name:XF,size:9,bold:true,color:{argb:i===0?XC.late:i===6?XC.sat:XC.mute}};
@@ -705,24 +707,34 @@ async function buildXlsx(ym,months,cat,withDone){
     /* 週 */
     const start=new Date(y,m,1-first.getDay());let r=4;
     const weeks=[];for(let w=0;w<6;w++){const days=[];for(let i=0;i<7;i++)days.push(new Date(start.getFullYear(),start.getMonth(),start.getDate()+w*7+i));if(w===5&&days[0].getMonth()!==m)break;weeks.push(days)}
-    const LINES=weeks.length>5?5:6;
+    const LINES=weeks.length>5?6:7;
     for(const days of weeks){
       const dr=ws.getRow(r);dr.height=17;
       for(let i=0;i<7;i++){const d=days[i],inM=d.getMonth()===m,s=ymd(d),L=inM?(by[s]||[]):[];
         const dc=dr.getCell(i+1);dc.value=d.getDate();
-        dc.font={name:XF,size:10,bold:true,color:{argb:!inM?'FFC9C1BC':i===0?XC.late:i===6?XC.sat:XC.ink}};
+        dc.font={name:XF,size:11,bold:true,color:{argb:!inM?'FFC9C1BC':i===0?XC.late:i===6?XC.sat:XC.ink}};
         dc.alignment={horizontal:'left',vertical:'top',indent:0};
         const fill={type:'pattern',pattern:'solid',fgColor:{argb:inM?XC.white:XC.bg}};dc.fill=fill;
         dc.border={top:thin(XC.line),left:thin(XC.line),right:thin(XC.line)};
         for(let k=0;k<LINES;k++){const c=ws.getRow(r+1+k).getCell(i+1);c.fill=fill;
           c.border={left:thin(XC.line),right:thin(XC.line),bottom:k===LINES-1?thin(XC.line):(inM?dotted:undefined)};
-          c.alignment={vertical:'top',wrapText:true,shrinkToFit:false};
-          const t=L[k];if(!t)continue;
-          if(k===LINES-1&&L.length>LINES){c.value={richText:[{text:`ほか ${L.length-k}件`,font:{name:XF,size:8,color:{argb:XC.mute}}}]};continue}
-          const idx=ci(t.cat),mx=t.time?12:16,title=t.title.length>mx?t.title.slice(0,mx)+'…':t.title,f={name:XF,size:8.5,color:{argb:t.done?XC.mute:XC.ink},strike:t.done};
-          c.value={richText:[{text:'● ',font:{name:XF,size:8,color:{argb:XC.cat[idx]}}},...(t.time?[{text:t.time+' ',font:{...f,color:{argb:XC.mute}}}]:[]),{text:title,font:t.pri===2&&!t.done?{...f,bold:true}:f}]};
-          if(!t.done)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:XC.tint[idx]}}}}
-      for(let k=0;k<LINES;k++)ws.getRow(r+1+k).height=16.5;
+          c.alignment={vertical:'top',wrapText:true}}
+        /* 件名は省略せずに出す：長いものは行をつなげて折り返し、それでも長ければ文字を小さくする */
+        const B=19;let k=0;
+        for(let j=0;j<L.length&&k<LINES;j++){const t=L[j],w=[...t.title].reduce((a,ch)=>a+cw(ch),0)+2;
+          let n=Math.ceil(w/B),size=8;if(n>3){n=3;size=Math.max(5,Math.floor(8*3*B/w*2)/2)}
+          const restAfter=L.length-j-1;
+          if(k+n>LINES-(restAfter>0?1:0)){const c=ws.getRow(r+1+k).getCell(i+1);
+            c.value={richText:[{text:`ほか ${L.length-j}件`,font:{name:XF,size:8,color:{argb:XC.mute}}}]};break}
+          const idx=ci(t.cat),f={name:XF,size,color:{argb:t.done?XC.mute:XC.ink},strike:t.done},tint={type:'pattern',pattern:'solid',fgColor:{argb:XC.tint[idx]}};
+          const c=ws.getRow(r+1+k).getCell(i+1);
+          c.value={richText:[{text:'●',font:{name:XF,size:Math.min(6,size),color:{argb:XC.cat[idx]}}},{text:' '+t.title,font:t.pri===2&&!t.done?{...f,bold:true}:f}]};
+          c.alignment={vertical:'top',wrapText:true};
+          for(let q=0;q<n;q++){const cc=ws.getRow(r+1+k+q).getCell(i+1);if(!t.done)cc.fill=tint;
+            cc.border={left:thin(XC.line),right:thin(XC.line),bottom:k+q===LINES-1?thin(XC.line):(q===n-1?dotted:undefined)}}
+          if(n>1)ws.mergeCells(r+1+k,i+1,r+k+n,i+1);
+          k+=n}}
+      for(let k=0;k<LINES;k++)ws.getRow(r+1+k).height=weeks.length>5?16:17;
       r+=LINES+1}
     ws.pageSetup.printArea=`A1:G${r-1}`;
     ws.getRow(r).height=8;const n=ws.getCell(r+1,1);n.value=`${scope}の予定　・　${todayS().replace(/-/g,'/')} 時点`;n.font={name:XF,size:8,color:{argb:XC.mute}}}
